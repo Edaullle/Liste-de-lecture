@@ -1,0 +1,26 @@
+# Mes Manhwa : appli installable sur iPhone
+
+Fichiers : `index.html` (l'appli), `manifest.webmanifest` + `sw.js` + `icon-*.png` (ce qui la rend installable).
+
+## 1. Mettre l'appli en ligne (gratuit, GitHub Pages)
+
+Un iPhone ne peut installer l'appli que depuis une adresse en https://. Il faut donc l'héberger.
+
+1. Crée un compte sur github.com.
+2. Nouveau dépôt (New repository), nom `manhwa`, en Public.
+3. Clique sur « uploading an existing file » et glisse-y TOUS les fichiers de ce dossier (sans le dossier lui-même). Valide avec Commit changes.
+4. Va dans Settings > Pages. Source : « Deploy from a branch », branche `main`, dossier `/ (root)`, puis Save.
+5. Après 1 à 2 minutes, l'adresse apparaît : `https://TON-PSEUDO.github.io/manhwa/`
+
+## 2. Installer sur l'iPhone
+
+1. Ouvre cette adresse dans **Safari** (pas Chrome).
+2. Bouton Partager (carré avec une flèche) > « Sur l'écran d'accueil » > Ajouter.
+3. L'icône apparaît comme une vraie appli.
+
+## 3. Bon à savoir
+
+- Les données restent sur le téléphone (pas de compte, pas de serveur). Si tu changes de téléphone ou supprimes l'appli, tu les perds.
+- Utilise « Sauvegarder (export) » de temps en temps : ça crée un fichier à ranger dans Fichiers ou à t'envoyer. « Restaurer » le recharge.
+- Installe l'appli depuis l'écran d'accueil et ouvre-la toujours par là : c'est dans ce mode que les données sont conservées de façon fiable.
+- Pour modifier l'appli plus tard, change le numéro de version dans `sw.js` (`manhwa-v1` > `manhwa-v2`) après chaque changement, sinon le téléphone garde l'ancienne version en cache.

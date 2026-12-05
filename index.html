@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mes Manhwa</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14141c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Manhwa">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root {
+    --fond: #14141c;
+    --carte: #1f1f2b;
+    --carte2: #2a2a3a;
+    --texte: #f1f1f6;
+    --discret: #9a9ab0;
+    --accent: #8b7cff;
+    --ok: #4ade80;
+    --pause: #fbbf24;
+    --attente: #60a5fa;
+    --danger: #f87171;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--fond); color: var(--texte);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) 16px calc(100px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
+  header { padding-top: 16px; }
+  h1 { font-size: 26px; margin: 0 0 12px; }
+  .compteur { color: var(--discret); font-size: 14px; margin-bottom: 12px; }
+  input, select, button, textarea { font: inherit; color: inherit; }
+  input[type=search], input[type=text], input[type=url], select {
+    width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--carte2);
+    background: var(--carte); font-size: 16px; /* 16px évite le zoom auto sur iPhone */ }
+  .filtres { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0; scrollbar-width: none; }
+  .filtres::-webkit-scrollbar { display: none; }
+  .filtres button { flex: none; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--carte2);
+    background: var(--carte); color: var(--discret); font-size: 14px; }
+  .filtres button.actif { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .liste { display: flex; flex-direction: column; gap: 12px; }
+  .carte { display: flex; gap: 12px; background: var(--carte); border-radius: 16px; padding: 10px; }
+  .couv { flex: none; width: 76px; height: 110px; border-radius: 10px; background: var(--carte2);
+    object-fit: cover; display: flex; align-items: center; justify-content: center;
+    font-size: 32px; font-weight: 700; color: var(--discret); overflow: hidden; }
+  .couv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .infos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .titre { font-weight: 600; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+  .statut { font-size: 12px; font-weight: 600; }
+  .statut.en-cours { color: var(--ok); }
+  .statut.en-pause { color: var(--pause); }
+  .statut.en-attente-de-reprise { color: var(--attente); }
+  .site a { color: var(--accent); font-size: 14px; text-decoration: none; }
+  .site span { color: var(--discret); font-size: 14px; }
+  .bas { margin-top: auto; display: flex; align-items: center; gap: 8px; }
+  .chap { display: flex; align-items: center; background: var(--carte2); border-radius: 10px; }
+  .chap button { width: 38px; height: 36px; border: 0; background: none; font-size: 20px; color: var(--texte); }
+  .chap .num { min-width: 52px; text-align: center; font-weight: 600; }
+  .edit { margin-left: auto; border: 0; background: var(--carte2); border-radius: 10px; width: 38px; height: 36px; font-size: 16px; }
+  .vide { text-align: center; color: var(--discret); padding: 48px 16px; line-height: 1.5; }
+
+  .fab { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom));
+    width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--accent); color: #fff;
+    font-size: 32px; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+
+  dialog { width: min(94vw, 520px); max-height: 92vh; overflow: auto; border: 0; border-radius: 20px;
+    background: var(--carte); color: var(--texte); padding: 18px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h2 { margin: 0 0 12px; font-size: 20px; }
+  label { display: block; font-size: 13px; color: var(--discret); margin: 12px 0 4px; }
+  .ligne2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .apercu { width: 76px; height: 110px; border-radius: 10px; object-fit: cover; background: var(--carte2); margin-top: 8px; display: none; }
+  .actions { display: flex; gap: 10px; margin-top: 18px; }
+  .actions button { flex: 1; padding: 13px; border-radius: 12px; border: 0; font-weight: 600; font-size: 16px; background: var(--carte2); }
+  .actions .primaire { background: var(--accent); color: #fff; }
+  .actions .danger { color: var(--danger); flex: 0 0 auto; }
+  .pied { margin-top: 28px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .pied button { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--carte2); background: var(--carte); color: var(--discret); font-size: 14px; }
+  .note { color: var(--discret); font-size: 12px; margin-top: 10px; line-height: 1.4; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 Mes Manhwa</h1>
+  <input type="search" id="recherche" placeholder="Rechercher un titre…" autocomplete="off">
+  <div class="filtres" id="filtres"></div>
+  <div class="compteur" id="compteur"></div>
+</header>
+
+<main class="liste" id="liste"></main>
+
+<div class="pied">
+  <button id="btnExport">⬇️ Sauvegarder (export)</button>
+  <button id="btnImport">⬆️ Restaurer (import)</button>
+  <input type="file" id="fichierImport" accept="application/json,.json" hidden>
+</div>
+<p class="note">Tes données sont enregistrées sur ce téléphone uniquement. Pense à faire une sauvegarde de temps en temps.</p>
+
+<button class="fab" id="btnAjouter" aria-label="Ajouter un titre">+</button>
+
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <h2 id="dlgTitre">Ajouter un titre</h2>
+
+    <label for="fTitre">Titre *</label>
+    <input type="text" id="fTitre" required autocomplete="off">
+
+    <div class="ligne2">
+      <div>
+        <label for="fChapitre">Dernier chapitre lu</label>
+        <input type="text" id="fChapitre" inputmode="decimal" placeholder="ex : 45" autocomplete="off">
+      </div>
+      <div>
+        <label for="fStatut">Statut</label>
+        <select id="fStatut"></select>
+      </div>
+    </div>
+
+    <div class="ligne2">
+      <div>
+        <label for="fSiteNom">Site de lecture</label>
+        <input type="text" id="fSiteNom" placeholder="ex : Mangadex" autocomplete="off">
+      </div>
+      <div>
+        <label for="fSiteUrl">Lien vers le site</label>
+        <input type="url" id="fSiteUrl" placeholder="https://…" autocomplete="off">
+      </div>
+    </div>
+
+    <label for="fCouvUrl">Couverture : lien d'image</label>
+    <input type="url" id="fCouvUrl" placeholder="https://…/cover.jpg" autocomplete="off">
+    <label for="fCouvFichier">…ou une photo depuis ton téléphone</label>
+    <input type="file" id="fCouvFichier" accept="image/*">
+    <img id="apercu" class="apercu" alt="Aperçu de la couverture">
+
+    <div class="actions">
+      <button type="button" class="danger" id="btnSupprimer" hidden>🗑</button>
+      <button type="button" id="btnAnnuler">Annuler</button>
+      <button type="submit" class="primaire">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+
+// ---------- Données ----------
+// Tout est stocké dans le navigateur du téléphone (localStorage), sous cette clé.
+const CLE = "manhwa-tracker-v1";
+const STATUTS = ["en cours", "en pause", "en attente de reprise"];
+
+let mangas = charger();      // la liste complète des titres
+let filtre = "tous";         // filtre de statut actif
+let recherche = "";          // texte de recherche
+let editionId = null;        // id du titre en cours de modification (null = ajout)
+let couvertureCourante = ""; // couverture choisie dans le formulaire
+
+function charger() {
+  try { return JSON.parse(localStorage.getItem(CLE)) || []; }
+  catch (e) { return []; }
+}
+function sauver() {
+  try { localStorage.setItem(CLE, JSON.stringify(mangas)); }
+  catch (e) { alert("Impossible d'enregistrer (stockage plein ?). Fais une sauvegarde et utilise des liens d'images plutôt que des photos."); }
+}
+
+// ---------- Outils ----------
+const $ = (id) => document.getElementById(id);
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function classeStatut(s) { return s.replace(/\s+/g, "-"); }
+// N'accepte que les liens http(s) pour éviter les liens bizarres
+function urlSure(u) {
+  try { const x = new URL(u); return (x.protocol === "http:" || x.protocol === "https:") ? x.href : ""; }
+  catch (e) { return ""; }
+}
+
+// ---------- Affichage ----------
+function afficherFiltres() {
+  const options = ["tous", ...STATUTS];
+  $("filtres").innerHTML = options.map((s) => {
+    const n = s === "tous" ? mangas.length : mangas.filter((m) => m.statut === s).length;
+    const nom = s === "tous" ? "Tous" : s.charAt(0).toUpperCase() + s.slice(1);
+    return `<button data-f="${esc(s)}" class="${filtre === s ? "actif" : ""}">${esc(nom)} (${n})</button>`;
+  }).join("");
+}
+
+function afficherListe() {
+  afficherFiltres();
+  const q = recherche.trim().toLowerCase();
+  const visibles = mangas
+    .filter((m) => filtre === "tous" || m.statut === filtre)
+    .filter((m) => !q || m.titre.toLowerCase().includes(q))
+    .sort((a, b) => a.titre.localeCompare(b.titre, "fr", { sensitivity: "base" }));
+
+  $("compteur").textContent = `${visibles.length} titre${visibles.length > 1 ? "s" : ""}`;
+
+  if (!mangas.length) {
+    $("liste").innerHTML = `<div class="vide">Ta liste est vide.<br>Appuie sur le bouton <b>+</b> pour ajouter ton premier manhwa.</div>`;
+    return;
+  }
+  if (!visibles.length) {
+    $("liste").innerHTML = `<div class="vide">Aucun résultat.</div>`;
+    return;
+  }
+
+  $("liste").innerHTML = visibles.map((m) => {
+    const initiale = esc((m.titre[0] || "?").toUpperCase());
+    const couv = m.couverture
+      ? `<div class="couv"><img src="${esc(m.couverture)}" alt="" loading="lazy" onerror="this.parentNode.textContent='${initiale}'"></div>`
+      : `<div class="couv">${initiale}</div>`;
+    const lien = urlSure(m.siteUrl);
+    const site = lien
+      ? `<a href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${esc(m.siteNom || "Ouvrir le site")} ↗</a>`
+      : (m.siteNom ? `<span>${esc(m.siteNom)}</span>` : "");
+    return `
+      <article class="carte" data-id="${esc(m.id)}">
+        ${couv}
+        <div class="infos">
+          <div class="titre">${esc(m.titre)}</div>
+          <div class="statut ${classeStatut(m.statut)}">${esc(m.statut)}</div>
+          <div class="site">${site}</div>
+          <div class="bas">
+            <div class="chap">
+              <button data-act="moins" aria-label="Chapitre précédent">−</button>
+              <span class="num">${m.chapitre ? esc(m.chapitre) : "–"}</span>
+              <button data-act="plus" aria-label="Chapitre suivant">+</button>
+            </div>
+            <button class="edit" data-act="edit" aria-label="Modifier">✏️</button>
+          </div>
+        </div>
+      </article>`;
+  }).join("");
+}
+
+// ---------- Actions sur la liste ----------
+$("liste").addEventListener("click", (e) => {
+  const bouton = e.target.closest("button[data-act]");
+  if (!bouton) return;
+  const id = bouton.closest(".carte").dataset.id;
+  const m = mangas.find((x) => x.id === id);
+  if (!m) return;
+  const act = bouton.dataset.act;
+
+  if (act === "edit") { ouvrirFormulaire(m); return; }
+
+  // + / − : ne marche que si le chapitre est un nombre (45, 45.5…)
+  const n = parseFloat(String(m.chapitre).replace(",", "."));
+  const base = isNaN(n) ? 0 : n;
+  const nouveau = act === "plus" ? base + 1 : Math.max(0, base - 1);
+  m.chapitre = String(Math.round(nouveau * 100) / 100);
+  sauver();
+  afficherListe();
+});
+
+$("filtres").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-f]");
+  if (!b) return;
+  filtre = b.dataset.f;
+  afficherListe();
+});
+$("recherche").addEventListener("input", (e) => { recherche = e.target.value; afficherListe(); });
+
+// ---------- Formulaire ----------
+$("fStatut").innerHTML = STATUTS.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+
+function majApercu() {
+  const img = $("apercu");
+  if (couvertureCourante) { img.src = couvertureCourante; img.style.display = "block"; }
+  else { img.removeAttribute("src"); img.style.display = "none"; }
+}
+
+function ouvrirFormulaire(m) {
+  editionId = m ? m.id : null;
+  $("dlgTitre").textContent = m ? "Modifier" : "Ajouter un titre";
+  $("fTitre").value = m ? m.titre : "";
+  $("fChapitre").value = m ? m.chapitre : "";
+  $("fStatut").value = m ? m.statut : STATUTS[0];
+  $("fSiteNom").value = m ? m.siteNom : "";
+  $("fSiteUrl").value = m ? m.siteUrl : "";
+  $("fCouvFichier").value = "";
+  couvertureCourante = m ? m.couverture : "";
+  // Si la couverture est un lien (pas une photo importée), on la montre dans le champ lien
+  $("fCouvUrl").value = couvertureCourante.startsWith("data:") ? "" : couvertureCourante;
+  $("btnSupprimer").hidden = !m;
+  majApercu();
+  $("dlg").showModal();
+}
+
+$("btnAjouter").addEventListener("click", () => ouvrirFormulaire(null));
+$("btnAnnuler").addEventListener("click", () => $("dlg").close());
+
+$("fCouvUrl").addEventListener("input", (e) => {
+  couvertureCourante = e.target.value.trim();
+  $("fCouvFichier").value = "";
+  majApercu();
+});
+
+// Photo importée : on la réduit (320 px max) pour ne pas saturer le stockage
+$("fCouvFichier").addEventListener("change", (e) => {
+  const fichier = e.target.files[0];
+  if (!fichier) return;
+  const lecteur = new FileReader();
+  lecteur.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 320;
+      const ratio = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * ratio);
+      c.height = Math.round(img.height * ratio);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      couvertureCourante = c.toDataURL("image/jpeg", 0.8);
+      $("fCouvUrl").value = "";
+      majApercu();
+    };
+    img.src = lecteur.result;
+  };
+  lecteur.readAsDataURL(fichier);
+});
+
+$("form").addEventListener("submit", () => {
+  const donnees = {
+    titre: $("fTitre").value.trim(),
+    chapitre: $("fChapitre").value.trim(),
+    statut: $("fStatut").value,
+    siteNom: $("fSiteNom").value.trim(),
+    siteUrl: $("fSiteUrl").value.trim(),
+    couverture: couvertureCourante,
+  };
+  if (!donnees.titre) return;
+  if (editionId) {
+    Object.assign(mangas.find((m) => m.id === editionId), donnees);
+  } else {
+    mangas.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...donnees });
+  }
+  sauver();
+  afficherListe();
+});
+
+$("btnSupprimer").addEventListener("click", () => {
+  const m = mangas.find((x) => x.id === editionId);
+  if (m && confirm(`Supprimer « ${m.titre} » ?`)) {
+    mangas = mangas.filter((x) => x.id !== editionId);
+    sauver();
+    $("dlg").close();
+    afficherListe();
+  }
+});
+
+// ---------- Sauvegarde / restauration ----------
+$("btnExport").addEventListener("click", async () => {
+  const contenu = JSON.stringify(mangas, null, 2);
+  const nom = "manhwa-sauvegarde-" + new Date().toISOString().slice(0, 10) + ".json";
+  const fichier = new File([contenu], nom, { type: "application/json" });
+  // Sur iPhone : feuille de partage (Enregistrer dans Fichiers, AirDrop, mail…)
+  if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+    try { await navigator.share({ files: [fichier] }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(fichier);
+  a.download = nom;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+$("btnImport").addEventListener("click", () => $("fichierImport").click());
+$("fichierImport").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const lecteur = new FileReader();
+  lecteur.onload = () => {
+    try {
+      const liste = JSON.parse(lecteur.result);
+      if (!Array.isArray(liste)) throw new Error("format");
+      const propres = liste
+        .filter((m) => m && typeof m.titre === "string" && m.titre.trim())
+        .map((m) => ({
+          id: String(m.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+          titre: String(m.titre),
+          chapitre: String(m.chapitre ?? ""),
+          statut: STATUTS.includes(m.statut) ? m.statut : STATUTS[0],
+          siteNom: String(m.siteNom ?? ""),
+          siteUrl: String(m.siteUrl ?? ""),
+          couverture: String(m.couverture ?? ""),
+        }));
+      if (confirm(`Remplacer ta liste actuelle (${mangas.length}) par la sauvegarde (${propres.length} titres) ?`)) {
+        mangas = propres;
+        sauver();
+        afficherListe();
+      }
+    } catch (err) {
+      alert("Ce fichier n'est pas une sauvegarde valide.");
+    }
+    e.target.value = "";
+  };
+  lecteur.readAsText(f);
+});
+
+// ---------- Démarrage ----------
+afficherListe();
+
+// Service worker : permet à l'appli de s'ouvrir même sans connexion
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>

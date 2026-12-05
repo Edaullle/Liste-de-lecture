@@ -1,0 +1,17 @@
+{
+  "name": "Mes Manhwa",
+  "short_name": "Manhwa",
+  "description": "Suivi de mes lectures de manhwa et mangas",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14141c",
+  "theme_color": "#14141c",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
