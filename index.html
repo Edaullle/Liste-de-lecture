@@ -22,7 +22,9 @@
     <h1>Mes lectures</h1>
     <div class="compteur" id="compteur"></div>
   </div>
+  <div class="onglets" id="onglets" role="tablist"></div>
   <div class="bilan" id="bilan"></div>
+  <p class="bandeau-vf" id="bandeauVF" hidden>Les titres repérés mais pas encore traduits. Appuie sur « ↻ » quand tu as vérifié, et sur « Dispo en VF » le jour où il sort en français : il passe dans « Je lis ».</p>
   <label for="recherche" class="cache">Rechercher un titre</label>
   <input type="search" id="recherche" placeholder="Rechercher un titre" autocomplete="off">
   <div class="filtres" id="filtres"></div>
@@ -49,7 +51,9 @@
     <label for="fTitre">Titre *</label>
     <input type="text" id="fTitre" required maxlength="150" autocomplete="off">
 
-    <div class="ligne2">
+    <label class="case"><input type="checkbox" id="fVF"> Pas encore en VF (rangé dans « Attente VF »)</label>
+
+    <div class="ligne2 lecture-seul">
       <div>
         <label for="fChapitre">Dernier chapitre lu</label>
         <input type="text" id="fChapitre" maxlength="20" inputmode="decimal" placeholder="ex : 45" autocomplete="off">

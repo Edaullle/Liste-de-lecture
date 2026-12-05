@@ -12,6 +12,7 @@ let mangas = charger();      // la liste complète des titres
 let historique = chargerHisto(); // { "2026-12-05": 7, ... } = chapitres lus ce jour-là
 let filtre = "tous";         // filtre de statut actif
 let recherche = "";          // texte de recherche
+let onglet = "lecture";      // "lecture" (Je lis) ou "vf" (en attente de version française)
 let editionId = null;        // id du titre en cours de modification (null = ajout)
 let couvertureCourante = ""; // couverture choisie dans le formulaire
 
@@ -121,16 +122,48 @@ function nettoyer(liste) {
       couverture: couvSure(m.couverture),
       note: noteSure(m.note),
       commentaire: texte(m.commentaire, 300),
+      vf: m.vf === true, // true = rangé dans l'onglet « Attente VF »
+      verifie: /^\d{4}-\d{2}-\d{2}$/.test(m.verifie) ? m.verifie : "",
     });
   }
   return propres;
 }
 
 // ---------- Affichage ----------
+// Les deux espaces sont rangés dans la même liste : le champ "vf" dit à quel onglet appartient chaque titre.
+const enLecture = () => mangas.filter((m) => !m.vf);
+const enAttenteVF = () => mangas.filter((m) => m.vf);
+
+// « il y a 3 j », « il y a 2 sem. »… à partir d'une date "2026-12-05"
+function depuis(jour) {
+  if (!jour) return "jamais vérifié";
+  const [a, mo, j] = jour.split("-").map(Number);
+  const jours = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(a, mo - 1, j)) / 86400000);
+  if (jours <= 0) return "vérifié aujourd'hui";
+  if (jours === 1) return "vérifié hier";
+  if (jours < 14) return `vérifié il y a ${jours} j`;
+  if (jours < 60) return `vérifié il y a ${Math.round(jours / 7)} sem.`;
+  return `vérifié il y a ${Math.round(jours / 30)} mois`;
+}
+
+function afficherOnglets() {
+  $("onglets").innerHTML =
+    `<button data-o="lecture" class="${onglet === "lecture" ? "actif" : ""}">Je lis (${enLecture().length})</button>` +
+    `<button data-o="vf" class="${onglet === "vf" ? "actif" : ""}">Attente VF (${enAttenteVF().length})</button>`;
+  const vf = onglet === "vf";
+  document.body.classList.toggle("mode-vf", vf);
+  $("bilan").hidden = vf;
+  $("filtres").hidden = vf;
+  $("bandeauVF").hidden = !vf;
+  $("recherche").placeholder = vf ? "Rechercher dans l'attente VF" : "Rechercher un titre";
+  $("btnAjouter").setAttribute("aria-label", vf ? "Ajouter un titre en attente de VF" : "Ajouter un titre");
+}
+
 function afficherFiltres() {
   const options = ["tous", ...STATUTS];
+  const liste = enLecture();
   $("filtres").innerHTML = options.map((s) => {
-    const n = s === "tous" ? mangas.length : mangas.filter((m) => m.statut === s).length;
+    const n = s === "tous" ? liste.length : liste.filter((m) => m.statut === s).length;
     const nom = s === "tous" ? "Tous" : s.charAt(0).toUpperCase() + s.slice(1);
     return `<button data-f="${esc(s)}" class="${filtre === s ? "actif" : ""}">${esc(nom)} (${n})</button>`;
   }).join("");
@@ -139,11 +172,14 @@ function afficherFiltres() {
 const ICONE_CRAYON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>`;
 
 function afficherListe() {
+  afficherOnglets();
   afficherFiltres();
   afficherBilan();
   const q = recherche.trim().toLowerCase();
-  const visibles = mangas
-    .filter((m) => filtre === "tous" || m.statut === filtre)
+  const vf = onglet === "vf";
+  const espace = vf ? enAttenteVF() : enLecture();
+  const visibles = espace
+    .filter((m) => vf || filtre === "tous" || m.statut === filtre)
     .filter((m) => !q || m.titre.toLowerCase().includes(q))
     // Les titres « en cours » passent en haut. Le tri est « stable » : à l'intérieur
     // de chaque groupe, ton ordre à toi (celui du glisser) est conservé.
@@ -152,8 +188,10 @@ function afficherListe() {
 
   $("compteur").textContent = `${visibles.length} titre${visibles.length > 1 ? "s" : ""}`;
 
-  if (!mangas.length) {
-    $("liste").innerHTML = `<div class="vide">Ta liste est vide.<br>Appuie sur le bouton <b>+</b> pour ajouter ton premier manhwa.</div>`;
+  if (!espace.length) {
+    $("liste").innerHTML = vf
+      ? `<div class="vide">Aucun titre en attente.<br>Appuie sur <b>+</b> pour noter un titre repéré qui n'existe pas encore en français.</div>`
+      : `<div class="vide">Ta liste est vide.<br>Appuie sur le bouton <b>+</b> pour ajouter ton premier manhwa.</div>`;
     return;
   }
   if (!visibles.length) {
@@ -171,6 +209,22 @@ function afficherListe() {
     const site = lien
       ? `<a href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${esc(m.siteNom || "Ouvrir le site")} ↗</a>`
       : (m.siteNom ? `<span>${esc(m.siteNom)}</span>` : "");
+    if (m.vf) return `
+      <article class="carte carte-vf" data-id="${esc(m.id)}">
+        <div class="couv">
+          <div class="visuel" data-i="${esc(initiale)}">${visuel}</div>
+          <div class="puce vo">● VO</div>
+          <button class="edit" data-act="edit" aria-label="Modifier ${esc(m.titre)}">${ICONE_CRAYON}</button>
+          <div class="chap">
+            <button class="verif" data-act="verifie" aria-label="J'ai vérifié aujourd'hui : toujours pas en VF">↻ ${esc(depuis(m.verifie))}</button>
+          </div>
+        </div>
+        <div class="titre">${esc(m.titre)}</div>
+        ${m.note !== "" ? `<div class="etoiles">★ ${esc(m.note)}/10</div>` : ""}
+        ${m.commentaire ? `<div class="comm">${esc(m.commentaire)}</div>` : ""}
+        <div class="site">${site}</div>
+        <button class="dispo" data-act="dispo">Dispo en VF → à lire</button>
+      </article>`;
     return `
       <article class="carte" data-id="${esc(m.id)}">
         <div class="couv">
@@ -209,6 +263,19 @@ $("liste").addEventListener("click", (e) => {
   const act = bouton.dataset.act;
 
   if (act === "edit") { ouvrirFormulaire(m); return; }
+  if (act === "verifie") {
+    // « J'ai regardé aujourd'hui, toujours pas de VF » : on note la date du jour
+    m.verifie = jourLocal(new Date());
+    sauver(); afficherListe(); return;
+  }
+  if (act === "dispo") {
+    // Il est sorti en français : il passe dans « Je lis », en « à lire », en haut de la liste
+    if (!confirm(`« ${m.titre} » est sorti en VF ? Il passe dans « Je lis », en « à lire ».`)) return;
+    m.vf = false;
+    m.statut = "à lire";
+    mangas = [m, ...mangas.filter((x) => x !== m)];
+    sauver(); afficherListe(); return;
+  }
 
   // + / − : ne marche que si le chapitre est un nombre (45, 45.5…)
   const base = nombre(m.chapitre) ?? 0;
@@ -227,11 +294,23 @@ $("filtres").addEventListener("click", (e) => {
   afficherListe();
 });
 $("recherche").addEventListener("input", (e) => { recherche = e.target.value; afficherListe(); });
+$("onglets").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-o]");
+  if (!b || b.dataset.o === onglet) return;
+  onglet = b.dataset.o;
+  recherche = ""; $("recherche").value = "";
+  afficherListe();
+  window.scrollTo(0, 0);
+});
 
 // ---------- Formulaire ----------
 $("fStatut").innerHTML = STATUTS.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
 $("fNote").innerHTML = `<option value="">Pas de note</option>` +
   Array.from({ length: 11 }, (_, i) => 10 - i).map((n) => `<option value="${n}">${n}/10</option>`).join("");
+
+// Dans l'attente VF, le chapitre et le statut ne servent pas : on les cache
+function majFormVF() { $("form").classList.toggle("form-vf", $("fVF").checked); }
+$("fVF").addEventListener("change", majFormVF);
 
 function majApercu() {
   const img = $("apercu");
@@ -241,7 +320,10 @@ function majApercu() {
 
 function ouvrirFormulaire(m) {
   editionId = m ? m.id : null;
-  $("dlgTitre").textContent = m ? "Modifier" : "Ajouter un titre";
+  const vf = m ? m.vf : onglet === "vf"; // un ajout depuis l'onglet VF va dans l'attente VF
+  $("dlgTitre").textContent = m ? "Modifier" : (vf ? "Titre en attente de VF" : "Ajouter un titre");
+  $("fVF").checked = vf;
+  majFormVF();
   $("fTitre").value = m ? m.titre : "";
   $("fChapitre").value = m ? m.chapitre : "";
   $("fStatut").value = m ? m.statut : STATUTS[0];
@@ -300,6 +382,7 @@ $("form").addEventListener("submit", () => {
     couverture: couvSure(couvertureCourante),
     note: noteSure($("fNote").value),
     commentaire: texte($("fCommentaire").value, 300),
+    vf: $("fVF").checked,
   };
   if (!donnees.titre) return;
   if (editionId) {
@@ -307,11 +390,15 @@ $("form").addEventListener("submit", () => {
     // Si tu avances le chapitre à la main (ex : 40 → 45), ça compte dans le bilan.
     // Un nouveau titre ajouté au chapitre 100 ne compte pas : tu ne les as pas lus aujourd'hui.
     const avant = nombre(m.chapitre), apres = nombre(donnees.chapitre);
-    if (avant !== null && apres !== null && apres > avant && apres - avant <= 200) noterLecture(Math.round(apres - avant));
+    if (!m.vf && !donnees.vf && avant !== null && apres !== null && apres > avant && apres - avant <= 200) noterLecture(Math.round(apres - avant));
+    if (m.vf && !donnees.vf && donnees.statut === "en cours" && !m.chapitre) donnees.statut = "à lire";
     Object.assign(m, donnees);
   } else {
-    mangas.push({ id: nouvelId(), ...donnees });
+    // Un titre ajouté à l'attente VF est considéré « vérifié aujourd'hui »
+    mangas.push({ id: nouvelId(), ...donnees, verifie: donnees.vf ? jourLocal(new Date()) : "" });
   }
+  // Si tu as déplacé le titre vers l'autre espace, on affiche cet espace
+  onglet = donnees.vf ? "vf" : "lecture";
   sauver();
   afficherListe();
 });
