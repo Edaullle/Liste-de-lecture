@@ -22,6 +22,7 @@
     <h1>Mes lectures</h1>
     <div class="compteur" id="compteur"></div>
   </div>
+  <div class="bilan" id="bilan"></div>
   <label for="recherche" class="cache">Rechercher un titre</label>
   <input type="search" id="recherche" placeholder="Rechercher un titre" autocomplete="off">
   <div class="filtres" id="filtres"></div>
@@ -69,6 +70,15 @@
         <input type="url" id="fSiteUrl" maxlength="2000" placeholder="https://…" autocomplete="off">
       </div>
     </div>
+
+    <div class="ligne2">
+      <div>
+        <label for="fNote">Ma note</label>
+        <select id="fNote"></select>
+      </div>
+    </div>
+    <label for="fCommentaire">Commentaire</label>
+    <textarea id="fCommentaire" maxlength="300" rows="2" placeholder="ex : reprendre après la saison 2"></textarea>
 
     <label for="fCouvUrl">Couverture : lien d'image</label>
     <input type="url" id="fCouvUrl" maxlength="2000" placeholder="https://…/cover.jpg" autocomplete="off">

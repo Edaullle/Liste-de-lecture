@@ -3,11 +3,13 @@
 // ---------- Données ----------
 // Tout est stocké dans le navigateur du téléphone (localStorage), sous cette clé.
 const CLE = "manhwa-tracker-v1";
-const STATUTS = ["en cours", "en pause", "en attente de reprise"];
+const CLE_HISTO = "manhwa-historique-v1"; // chapitres lus par jour, pour le bilan
+const STATUTS = ["en cours", "en pause", "en attente de reprise", "à lire", "terminé"];
 const MAX_TITRES = 2000;        // limite de fiches (évite un fichier piégé géant)
 const MAX_COUVERTURE = 700000;  // taille max d'une photo enregistrée (en caractères)
 
 let mangas = charger();      // la liste complète des titres
+let historique = chargerHisto(); // { "2026-12-05": 7, ... } = chapitres lus ce jour-là
 let filtre = "tous";         // filtre de statut actif
 let recherche = "";          // texte de recherche
 let editionId = null;        // id du titre en cours de modification (null = ajout)
@@ -18,6 +20,48 @@ function charger() {
   try { return nettoyer(JSON.parse(localStorage.getItem(CLE) || "[]")); }
   catch (e) { return []; }
 }
+// ---------- Historique de lecture (pour le bilan) ----------
+// On ne garde qu'un compteur par jour : c'est léger et ça suffit pour la semaine et le mois.
+function jourLocal(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function nettoyerHisto(h) {
+  const propre = {};
+  if (!h || typeof h !== "object" || Array.isArray(h)) return propre;
+  const limite = new Date(); limite.setDate(limite.getDate() - 400); // on oublie au-delà d'environ 13 mois
+  const min = jourLocal(limite);
+  for (const [jour, n] of Object.entries(h)) {
+    const nb = Math.floor(Number(n));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(jour) && jour >= min && nb > 0) propre[jour] = Math.min(nb, 100000);
+  }
+  return propre;
+}
+function chargerHisto() {
+  try { return nettoyerHisto(JSON.parse(localStorage.getItem(CLE_HISTO) || "{}")); }
+  catch (e) { return {}; }
+}
+// Ajoute (ou retire, si n est négatif) des chapitres lus aujourd'hui
+function noterLecture(n) {
+  const jour = jourLocal(new Date());
+  historique[jour] = Math.max(0, (historique[jour] || 0) + n);
+  if (!historique[jour]) delete historique[jour];
+  try { localStorage.setItem(CLE_HISTO, JSON.stringify(historique)); } catch (e) {}
+}
+// Total des chapitres lus depuis une date (incluse)
+function luDepuis(debut) {
+  const min = jourLocal(debut);
+  return Object.entries(historique).reduce((t, [jour, n]) => (jour >= min ? t + n : t), 0);
+}
+function afficherBilan() {
+  const auj = new Date();
+  const lundi = new Date(auj); lundi.setDate(auj.getDate() - ((auj.getDay() + 6) % 7)); // la semaine commence lundi
+  const premier = new Date(auj.getFullYear(), auj.getMonth(), 1);
+  const s = luDepuis(lundi), m = luDepuis(premier);
+  const bloc = (n, quand) => `<div><b>${n}</b><span>chapitre${n > 1 ? "s" : ""} lu${n > 1 ? "s" : ""} ${quand}</span></div>`;
+  $("bilan").innerHTML = bloc(s, "cette semaine") + bloc(m, "ce mois");
+}
+function nombre(v) { const n = parseFloat(String(v ?? "").replace(",", ".")); return isNaN(n) ? null : n; }
+
 function sauver() {
   try { localStorage.setItem(CLE, JSON.stringify(mangas)); }
   catch (e) { alert("Impossible d'enregistrer (stockage plein ?). Fais une sauvegarde et utilise des liens d'images plutôt que des photos."); }
@@ -29,7 +73,8 @@ function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-function classeStatut(s) { return s.replace(/\s+/g, "-"); }
+// "à lire" devient "a-lire" (classe CSS sans accent ni espace)
+function classeStatut(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "-"); }
 // Libellé court pour la pastille sur la couverture
 function courtStatut(s) { return s === "en attente de reprise" ? "en attente" : s; }
 // N'accepte que les liens http(s) pour éviter les liens bizarres (javascript:, etc.)
@@ -46,6 +91,12 @@ function couvSure(u) {
     return s;
   }
   return urlSure(s.replace(/^http:\/\//i, "https://")).slice(0, 2000);
+}
+// Note sur 10 : un nombre entier de 0 à 10, ou "" (pas de note)
+function noteSure(v) {
+  if (v === "" || v === null || v === undefined) return "";
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n >= 0 && n <= 10 ? n : "";
 }
 function texte(v, max) { return String(v ?? "").slice(0, max).trim(); }
 function nouvelId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
@@ -68,6 +119,8 @@ function nettoyer(liste) {
       siteNom: texte(m.siteNom, 60),
       siteUrl: urlSure(texte(m.siteUrl, 2000)),
       couverture: couvSure(m.couverture),
+      note: noteSure(m.note),
+      commentaire: texte(m.commentaire, 300),
     });
   }
   return propres;
@@ -87,6 +140,7 @@ const ICONE_CRAYON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none
 
 function afficherListe() {
   afficherFiltres();
+  afficherBilan();
   const q = recherche.trim().toLowerCase();
   const visibles = mangas
     .filter((m) => filtre === "tous" || m.statut === filtre)
@@ -130,6 +184,8 @@ function afficherListe() {
           </div>
         </div>
         <div class="titre">${esc(m.titre)}</div>
+        ${m.note !== "" ? `<div class="etoiles">★ ${esc(m.note)}/10</div>` : ""}
+        ${m.commentaire ? `<div class="comm">${esc(m.commentaire)}</div>` : ""}
         <div class="site">${site}</div>
       </article>`;
   }).join("");
@@ -155,10 +211,11 @@ $("liste").addEventListener("click", (e) => {
   if (act === "edit") { ouvrirFormulaire(m); return; }
 
   // + / − : ne marche que si le chapitre est un nombre (45, 45.5…)
-  const n = parseFloat(String(m.chapitre).replace(",", "."));
-  const base = isNaN(n) ? 0 : n;
+  const base = nombre(m.chapitre) ?? 0;
   const nouveau = act === "plus" ? base + 1 : Math.max(0, base - 1);
   m.chapitre = String(Math.round(nouveau * 100) / 100);
+  // Pour le bilan : + compte un chapitre lu, − annule (en cas d'appui par erreur)
+  if (nouveau !== base) noterLecture(act === "plus" ? 1 : -1);
   sauver();
   afficherListe();
 });
@@ -173,6 +230,8 @@ $("recherche").addEventListener("input", (e) => { recherche = e.target.value; af
 
 // ---------- Formulaire ----------
 $("fStatut").innerHTML = STATUTS.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+$("fNote").innerHTML = `<option value="">Pas de note</option>` +
+  Array.from({ length: 11 }, (_, i) => 10 - i).map((n) => `<option value="${n}">${n}/10</option>`).join("");
 
 function majApercu() {
   const img = $("apercu");
@@ -188,6 +247,8 @@ function ouvrirFormulaire(m) {
   $("fStatut").value = m ? m.statut : STATUTS[0];
   $("fSiteNom").value = m ? m.siteNom : "";
   $("fSiteUrl").value = m ? m.siteUrl : "";
+  $("fNote").value = m ? String(m.note) : "";
+  $("fCommentaire").value = m ? m.commentaire : "";
   $("fCouvFichier").value = "";
   couvertureCourante = m ? m.couverture : "";
   // Si la couverture est un lien (pas une photo importée), on la montre dans le champ lien
@@ -237,10 +298,17 @@ $("form").addEventListener("submit", () => {
     siteNom: $("fSiteNom").value.trim(),
     siteUrl: urlSure($("fSiteUrl").value.trim()),
     couverture: couvSure(couvertureCourante),
+    note: noteSure($("fNote").value),
+    commentaire: texte($("fCommentaire").value, 300),
   };
   if (!donnees.titre) return;
   if (editionId) {
-    Object.assign(mangas.find((m) => m.id === editionId), donnees);
+    const m = mangas.find((x) => x.id === editionId);
+    // Si tu avances le chapitre à la main (ex : 40 → 45), ça compte dans le bilan.
+    // Un nouveau titre ajouté au chapitre 100 ne compte pas : tu ne les as pas lus aujourd'hui.
+    const avant = nombre(m.chapitre), apres = nombre(donnees.chapitre);
+    if (avant !== null && apres !== null && apres > avant && apres - avant <= 200) noterLecture(Math.round(apres - avant));
+    Object.assign(m, donnees);
   } else {
     mangas.push({ id: nouvelId(), ...donnees });
   }
@@ -260,7 +328,8 @@ $("btnSupprimer").addEventListener("click", () => {
 
 // ---------- Sauvegarde / restauration ----------
 $("btnExport").addEventListener("click", async () => {
-  const contenu = JSON.stringify(mangas, null, 2);
+  // La sauvegarde contient les titres ET l'historique du bilan
+  const contenu = JSON.stringify({ app: "mes-lectures", version: 2, titres: mangas, historique }, null, 2);
   const nom = "manhwa-sauvegarde-" + new Date().toISOString().slice(0, 10) + ".json";
   const fichier = new File([contenu], nom, { type: "application/json" });
   // Sur iPhone : feuille de partage (Enregistrer dans Fichiers, AirDrop, mail…)
@@ -282,12 +351,18 @@ $("fichierImport").addEventListener("change", (e) => {
   const lecteur = new FileReader();
   lecteur.onload = () => {
     try {
-      const liste = JSON.parse(lecteur.result);
+      const donnees = JSON.parse(lecteur.result);
+      // Ancien format = une simple liste ; nouveau format = { titres, historique }
+      const liste = Array.isArray(donnees) ? donnees : donnees && donnees.titres;
       if (!Array.isArray(liste)) throw new Error("format");
       const propres = nettoyer(liste);
       if (confirm(`Remplacer ta liste actuelle (${mangas.length}) par la sauvegarde (${propres.length} titres) ?`)) {
         mangas = propres;
         sauver();
+        if (!Array.isArray(donnees) && donnees.historique) {
+          historique = nettoyerHisto(donnees.historique);
+          try { localStorage.setItem(CLE_HISTO, JSON.stringify(historique)); } catch (e) {}
+        }
         afficherListe();
       }
     } catch (err) {
