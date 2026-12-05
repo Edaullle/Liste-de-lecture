@@ -1,6 +1,6 @@
 {
-  "name": "Mes Manhwa",
-  "short_name": "Manhwa",
+  "name": "Mes lectures",
+  "short_name": "Lectures",
   "description": "Suivi de mes lectures de manhwa et mangas",
   "start_url": "./",
   "scope": "./",
