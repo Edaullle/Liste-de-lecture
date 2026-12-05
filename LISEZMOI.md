@@ -1,6 +1,6 @@
-# Mes Manhwa : appli installable sur iPhone
+# Mes lectures : appli installable sur iPhone
 
-Fichiers : `index.html` (l'appli), `manifest.webmanifest` + `sw.js` + `icon-*.png` (ce qui la rend installable).
+Fichiers : `index.html` (la page), `app.js` (la logique), `styles.css` (le design), `manifest.webmanifest` + `sw.js` + `icon-*.png` (ce qui la rend installable).
 
 ## 1. Mettre l'appli en ligne (gratuit, GitHub Pages)
 
@@ -23,4 +23,4 @@ Un iPhone ne peut installer l'appli que depuis une adresse en https://. Il faut 
 - Les données restent sur le téléphone (pas de compte, pas de serveur). Si tu changes de téléphone ou supprimes l'appli, tu les perds.
 - Utilise « Sauvegarder (export) » de temps en temps : ça crée un fichier à ranger dans Fichiers ou à t'envoyer. « Restaurer » le recharge.
 - Installe l'appli depuis l'écran d'accueil et ouvre-la toujours par là : c'est dans ce mode que les données sont conservées de façon fiable.
-- Pour modifier l'appli plus tard, change le numéro de version dans `sw.js` (`manhwa-v1` > `manhwa-v2`) après chaque changement, sinon le téléphone garde l'ancienne version en cache.
+- Pour modifier l'appli plus tard, change le numéro de version dans `sw.js` (ex. `manhwa-v11` > `manhwa-v12`) après chaque changement, sinon le téléphone garde l'ancienne version en cache.

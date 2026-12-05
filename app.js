@@ -61,7 +61,11 @@ function afficherBilan() {
   const bloc = (n, quand) => `<div><b>${n}</b><span>chapitre${n > 1 ? "s" : ""} lu${n > 1 ? "s" : ""} ${quand}</span></div>`;
   $("bilan").innerHTML = bloc(s, "cette semaine") + bloc(m, "ce mois");
 }
-function nombre(v) { const n = parseFloat(String(v ?? "").replace(",", ".")); return isNaN(n) ? null : n; }
+// Lit un numéro de chapitre : "45", "45,5" ou "45.5". Tout le reste ("S2", "45-46"…) donne null.
+function nombre(v) {
+  const s = String(v ?? "").trim().replace(",", ".");
+  return /^\d+(\.\d+)?$/.test(s) ? Number(s) : null;
+}
 
 function sauver() {
   try { localStorage.setItem(CLE, JSON.stringify(mangas)); }
@@ -148,8 +152,8 @@ function depuis(jour) {
 
 function afficherOnglets() {
   $("onglets").innerHTML =
-    `<button data-o="lecture" class="${onglet === "lecture" ? "actif" : ""}">Je lis (${enLecture().length})</button>` +
-    `<button data-o="vf" class="${onglet === "vf" ? "actif" : ""}">Attente VF (${enAttenteVF().length})</button>`;
+    `<button role="tab" aria-selected="${onglet === "lecture"}" data-o="lecture" class="${onglet === "lecture" ? "actif" : ""}">Je lis (${enLecture().length})</button>` +
+    `<button role="tab" aria-selected="${onglet === "vf"}" data-o="vf" class="${onglet === "vf" ? "actif" : ""}">Attente VF (${enAttenteVF().length})</button>`;
   const vf = onglet === "vf";
   document.body.classList.toggle("mode-vf", vf);
   $("bilan").hidden = vf;
@@ -277,8 +281,13 @@ $("liste").addEventListener("click", (e) => {
     sauver(); afficherListe(); return;
   }
 
-  // + / − : ne marche que si le chapitre est un nombre (45, 45.5…)
-  const base = nombre(m.chapitre) ?? 0;
+  // + / − : ne marche que si le chapitre est un nombre (45, 45.5…) ou vide.
+  // Un chapitre écrit en texte (« S2 ép. 10 ») n'est pas écrasé par « 1 ».
+  const base = nombre(m.chapitre) ?? (m.chapitre ? null : 0);
+  if (base === null) {
+    alert("Le chapitre de ce titre n'est pas un nombre : modifie-le avec le crayon.");
+    return;
+  }
   const nouveau = act === "plus" ? base + 1 : Math.max(0, base - 1);
   m.chapitre = String(Math.round(nouveau * 100) / 100);
   // Pour le bilan : + compte un chapitre lu, − annule (en cas d'appui par erreur)
@@ -349,27 +358,31 @@ $("fCouvUrl").addEventListener("input", (e) => {
   majApercu();
 });
 
-// Photo importée : on la réduit (320 px max) pour ne pas saturer le stockage
+// Photo importée : on la réduit (400 px max) pour ne pas saturer le stockage
 $("fCouvFichier").addEventListener("change", (e) => {
   const fichier = e.target.files[0];
   if (!fichier) return;
-  const lecteur = new FileReader();
-  lecteur.onload = () => {
-    const img = new Image();
-    img.onload = () => {
-      const max = 400;
-      const ratio = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * ratio);
-      c.height = Math.round(img.height * ratio);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      couvertureCourante = c.toDataURL("image/jpeg", 0.8);
-      $("fCouvUrl").value = "";
-      majApercu();
-    };
-    img.src = lecteur.result;
+  // On lit la photo directement depuis le fichier (moins de mémoire qu'une conversion en texte)
+  const adresse = URL.createObjectURL(fichier);
+  const img = new Image();
+  img.onerror = () => {
+    URL.revokeObjectURL(adresse);
+    alert("Impossible de lire cette image. Essaie une autre photo ou un lien.");
+    e.target.value = "";
   };
-  lecteur.readAsDataURL(fichier);
+  img.onload = () => {
+    URL.revokeObjectURL(adresse);
+    const max = 400;
+    const ratio = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * ratio);
+    c.height = Math.round(img.height * ratio);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    couvertureCourante = c.toDataURL("image/jpeg", 0.8);
+    $("fCouvUrl").value = "";
+    majApercu();
+  };
+  img.src = adresse;
 });
 
 $("form").addEventListener("submit", () => {
@@ -392,6 +405,8 @@ $("form").addEventListener("submit", () => {
     const avant = nombre(m.chapitre), apres = nombre(donnees.chapitre);
     if (!m.vf && !donnees.vf && avant !== null && apres !== null && apres > avant && apres - avant <= 200) noterLecture(Math.round(apres - avant));
     if (m.vf && !donnees.vf && donnees.statut === "en cours" && !m.chapitre) donnees.statut = "à lire";
+    // Passé dans l'attente VF : on considère qu'il vient d'être vérifié (comme un nouvel ajout)
+    if (!m.vf && donnees.vf) donnees.verifie = jourLocal(new Date());
     Object.assign(m, donnees);
   } else {
     // Un titre ajouté à l'attente VF est considéré « vérifié aujourd'hui »
@@ -399,6 +414,8 @@ $("form").addEventListener("submit", () => {
   }
   // Si tu as déplacé le titre vers l'autre espace, on affiche cet espace
   onglet = donnees.vf ? "vf" : "lecture";
+  // Si un filtre de statut cacherait le titre qu'on vient d'enregistrer, on revient sur « Tous »
+  if (!donnees.vf && filtre !== "tous" && filtre !== donnees.statut) filtre = "tous";
   sauver();
   afficherListe();
 });
@@ -417,7 +434,7 @@ $("btnSupprimer").addEventListener("click", () => {
 $("btnExport").addEventListener("click", async () => {
   // La sauvegarde contient les titres ET l'historique du bilan
   const contenu = JSON.stringify({ app: "mes-lectures", version: 2, titres: mangas, historique }, null, 2);
-  const nom = "manhwa-sauvegarde-" + new Date().toISOString().slice(0, 10) + ".json";
+  const nom = "manhwa-sauvegarde-" + jourLocal(new Date()) + ".json"; // date locale (pas UTC)
   const fichier = new File([contenu], nom, { type: "application/json" });
   // Sur iPhone : feuille de partage (Enregistrer dans Fichiers, AirDrop, mail…)
   if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
@@ -566,6 +583,9 @@ document.addEventListener("mouseup", terminer);
 
 // ---------- Démarrage ----------
 afficherListe();
+
+// Demande au navigateur de ne pas effacer nos données s'il manque de place (sans effet si refusé)
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 // Service worker : permet à l'appli de s'ouvrir même sans connexion
 if ("serviceWorker" in navigator) {
