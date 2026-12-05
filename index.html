@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mes Manhwa</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#14141c">
+<meta name="theme-color" content="#17120e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,94 +14,107 @@
 <link rel="icon" href="icon-192.png">
 <style>
   :root {
-    --fond: #14141c;
-    --carte: #1f1f2b;
-    --carte2: #2a2a3a;
-    --texte: #f1f1f6;
-    --discret: #9a9ab0;
-    --accent: #8b7cff;
+    --fond: #17120e;
+    --carte: #221b15;
+    --carte2: #3a2f26;
+    --texte: #f3e9dc;
+    --discret: #a8998a;
+    --accent: #e9a23b;
+    --sur-accent: #1c1409;
     --ok: #4ade80;
     --pause: #fbbf24;
     --attente: #60a5fa;
     --danger: #f87171;
+    --serif: Georgia, "Times New Roman", serif;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--fond); color: var(--texte);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { padding: env(safe-area-inset-top) 16px calc(100px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
-  header { padding-top: 16px; }
-  h1 { font-size: 26px; margin: 0 0 12px; }
-  .compteur { color: var(--discret); font-size: 14px; margin-bottom: 12px; }
+  body { padding: env(safe-area-inset-top) 16px calc(110px + env(safe-area-inset-bottom)); max-width: 680px; margin: 0 auto; }
+  header { padding-top: 24px; }
+  .entete { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  h1 { font-family: var(--serif); font-size: 34px; font-weight: 600; letter-spacing: -0.3px; margin: 0; }
+  .compteur { color: var(--discret); font-size: 14px; }
   input, select, button, textarea { font: inherit; color: inherit; }
   input[type=search], input[type=text], input[type=url], select {
-    width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--carte2);
+    width: 100%; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--carte2);
     background: var(--carte); font-size: 16px; /* 16px évite le zoom auto sur iPhone */ }
-  .filtres { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0; scrollbar-width: none; }
+  .filtres { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 16px; scrollbar-width: none; }
   .filtres::-webkit-scrollbar { display: none; }
-  .filtres button { flex: none; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--carte2);
-    background: var(--carte); color: var(--discret); font-size: 14px; }
-  .filtres button.actif { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .filtres button { flex: none; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--carte2);
+    background: transparent; color: #c9bbaa; font-size: 14px; }
+  .filtres button.actif { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); font-weight: 700; }
 
-  .liste { display: flex; flex-direction: column; gap: 12px; }
-  .carte { display: flex; gap: 12px; background: var(--carte); border-radius: 16px; padding: 10px; }
-  .couv { flex: none; width: 76px; height: 110px; border-radius: 10px; background: var(--carte2);
-    object-fit: cover; display: flex; align-items: center; justify-content: center;
-    font-size: 32px; font-weight: 700; color: var(--discret); overflow: hidden; }
-  .couv img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .infos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-  .titre { font-weight: 600; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
-  .statut { font-size: 12px; font-weight: 600; }
-  .statut.en-cours { color: var(--ok); }
-  .statut.en-pause { color: var(--pause); }
-  .statut.en-attente-de-reprise { color: var(--attente); }
-  .site a { color: var(--accent); font-size: 14px; text-decoration: none; }
-  .site span { color: var(--discret); font-size: 14px; }
-  .bas { margin-top: auto; display: flex; align-items: center; gap: 8px; }
-  .chap { display: flex; align-items: center; background: var(--carte2); border-radius: 10px; }
-  .chap button { width: 38px; height: 36px; border: 0; background: none; font-size: 20px; color: var(--texte); }
-  .chap .num { min-width: 52px; text-align: center; font-weight: 600; }
-  .edit { margin-left: auto; border: 0; background: var(--carte2); border-radius: 10px; width: 38px; height: 36px; font-size: 16px; }
-  .vide { text-align: center; color: var(--discret); padding: 48px 16px; line-height: 1.5; }
+  .liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+  .carte { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .couv { position: relative; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: var(--carte2); }
+  .visuel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif); font-size: 72px; font-weight: 600; color: var(--discret); }
+  .visuel img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .puce { position: absolute; left: 8px; top: 8px; background: rgba(23,18,14,.88); font-size: 12px; font-weight: 700;
+    padding: 4px 9px; border-radius: 999px; }
+  .puce.en-cours { color: var(--ok); }
+  .puce.en-pause { color: var(--pause); }
+  .puce.en-attente-de-reprise { color: var(--attente); }
+  .edit { position: absolute; right: 6px; top: 6px; width: 44px; height: 44px; border: 0; border-radius: 50%;
+    background: rgba(23,18,14,.72); color: var(--texte); display: flex; align-items: center; justify-content: center; }
+  .chap { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: rgba(23,18,14,.88);
+    display: flex; align-items: center; }
+  .chap button { width: 44px; height: 44px; border: 0; background: none; font-size: 22px; color: var(--texte); }
+  .chap button[data-act=plus] { color: var(--accent); }
+  .chap .num { flex: 1; text-align: center; font-weight: 700; font-size: 16px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  .titre { font-family: var(--serif); font-size: 17px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+  .site a { color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: none; }
+  .site span { color: var(--discret); font-size: 13px; }
+  .vide { grid-column: 1 / -1; text-align: center; color: var(--discret); padding: 48px 16px; line-height: 1.5; }
 
-  .fab { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom));
-    width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--accent); color: #fff;
-    font-size: 32px; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+  .fab { position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom));
+    width: 60px; height: 60px; border-radius: 18px; border: 0; background: var(--accent); color: var(--sur-accent);
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(0,0,0,.55); }
 
   dialog { width: min(94vw, 520px); max-height: 92vh; overflow: auto; border: 0; border-radius: 20px;
     background: var(--carte); color: var(--texte); padding: 18px; }
-  dialog::backdrop { background: rgba(0,0,0,.6); }
-  dialog h2 { margin: 0 0 12px; font-size: 20px; }
+  dialog::backdrop { background: rgba(0,0,0,.65); }
+  dialog h2 { font-family: var(--serif); margin: 0 0 12px; font-size: 22px; }
   label { display: block; font-size: 13px; color: var(--discret); margin: 12px 0 4px; }
   .ligne2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .apercu { width: 76px; height: 110px; border-radius: 10px; object-fit: cover; background: var(--carte2); margin-top: 8px; display: none; }
+  dialog input[type=file] { font-size: 14px; max-width: 100%; }
+  .apercu { width: 76px; height: 95px; border-radius: 10px; object-fit: cover; background: var(--carte2); margin-top: 8px; display: none; }
   .actions { display: flex; gap: 10px; margin-top: 18px; }
-  .actions button { flex: 1; padding: 13px; border-radius: 12px; border: 0; font-weight: 600; font-size: 16px; background: var(--carte2); }
-  .actions .primaire { background: var(--accent); color: #fff; }
-  .actions .danger { color: var(--danger); flex: 0 0 auto; }
-  .pied { margin-top: 28px; display: flex; gap: 10px; flex-wrap: wrap; }
-  .pied button { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--carte2); background: var(--carte); color: var(--discret); font-size: 14px; }
+  .actions button { flex: 1; height: 48px; border-radius: 12px; border: 0; font-weight: 600; font-size: 16px; background: var(--carte2); }
+  .actions .primaire { background: var(--accent); color: var(--sur-accent); font-weight: 700; }
+  .actions .danger { color: var(--danger); flex: 0 0 56px; }
+  .pied { margin-top: 32px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .pied button { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--carte2); background: transparent; color: #c9bbaa; font-size: 14px; }
   .note { color: var(--discret); font-size: 12px; margin-top: 10px; line-height: 1.4; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>📚 Mes Manhwa</h1>
-  <input type="search" id="recherche" placeholder="Rechercher un titre…" autocomplete="off">
+  <div class="entete">
+    <h1>Mes Manhwa</h1>
+    <div class="compteur" id="compteur"></div>
+  </div>
+  <label for="recherche" style="position:absolute;left:-9999px">Rechercher un titre</label>
+  <input type="search" id="recherche" placeholder="Rechercher un titre" autocomplete="off">
   <div class="filtres" id="filtres"></div>
-  <div class="compteur" id="compteur"></div>
 </header>
 
 <main class="liste" id="liste"></main>
 
 <div class="pied">
-  <button id="btnExport">⬇️ Sauvegarder (export)</button>
-  <button id="btnImport">⬆️ Restaurer (import)</button>
+  <button id="btnExport">Sauvegarder (export)</button>
+  <button id="btnImport">Restaurer (import)</button>
   <input type="file" id="fichierImport" accept="application/json,.json" hidden>
 </div>
 <p class="note">Tes données sont enregistrées sur ce téléphone uniquement. Pense à faire une sauvegarde de temps en temps.</p>
 
-<button class="fab" id="btnAjouter" aria-label="Ajouter un titre">+</button>
+<button class="fab" id="btnAjouter" aria-label="Ajouter un titre">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+</button>
 
 <dialog id="dlg">
   <form id="form" method="dialog">
@@ -139,7 +152,7 @@
     <img id="apercu" class="apercu" alt="Aperçu de la couverture">
 
     <div class="actions">
-      <button type="button" class="danger" id="btnSupprimer" hidden>🗑</button>
+      <button type="button" class="danger" id="btnSupprimer" aria-label="Supprimer ce titre" hidden>Suppr.</button>
       <button type="button" id="btnAnnuler">Annuler</button>
       <button type="submit" class="primaire">Enregistrer</button>
     </div>
@@ -176,6 +189,8 @@ function esc(s) {
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 function classeStatut(s) { return s.replace(/\s+/g, "-"); }
+// Libellé court pour la pastille sur la couverture
+function courtStatut(s) { return s === "en attente de reprise" ? "en attente" : s; }
 // N'accepte que les liens http(s) pour éviter les liens bizarres
 function urlSure(u) {
   try { const x = new URL(u); return (x.protocol === "http:" || x.protocol === "https:") ? x.href : ""; }
@@ -191,6 +206,8 @@ function afficherFiltres() {
     return `<button data-f="${esc(s)}" class="${filtre === s ? "actif" : ""}">${esc(nom)} (${n})</button>`;
   }).join("");
 }
+
+const ICONE_CRAYON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>`;
 
 function afficherListe() {
   afficherFiltres();
@@ -212,33 +229,39 @@ function afficherListe() {
   }
 
   $("liste").innerHTML = visibles.map((m) => {
-    const initiale = esc((m.titre[0] || "?").toUpperCase());
-    const couv = m.couverture
-      ? `<div class="couv"><img src="${esc(m.couverture)}" alt="" loading="lazy" onerror="this.parentNode.textContent='${initiale}'"></div>`
-      : `<div class="couv">${initiale}</div>`;
+    const initiale = (m.titre[0] || "?").toUpperCase();
+    const visuel = m.couverture
+      ? `<img src="${esc(m.couverture)}" alt="" loading="lazy">`
+      : esc(initiale);
     const lien = urlSure(m.siteUrl);
     const site = lien
       ? `<a href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${esc(m.siteNom || "Ouvrir le site")} ↗</a>`
       : (m.siteNom ? `<span>${esc(m.siteNom)}</span>` : "");
     return `
       <article class="carte" data-id="${esc(m.id)}">
-        ${couv}
-        <div class="infos">
-          <div class="titre">${esc(m.titre)}</div>
-          <div class="statut ${classeStatut(m.statut)}">${esc(m.statut)}</div>
-          <div class="site">${site}</div>
-          <div class="bas">
-            <div class="chap">
-              <button data-act="moins" aria-label="Chapitre précédent">−</button>
-              <span class="num">${m.chapitre ? esc(m.chapitre) : "–"}</span>
-              <button data-act="plus" aria-label="Chapitre suivant">+</button>
-            </div>
-            <button class="edit" data-act="edit" aria-label="Modifier">✏️</button>
+        <div class="couv">
+          <div class="visuel" data-i="${esc(initiale)}">${visuel}</div>
+          <div class="puce ${classeStatut(m.statut)}">● ${esc(courtStatut(m.statut))}</div>
+          <button class="edit" data-act="edit" aria-label="Modifier ${esc(m.titre)}">${ICONE_CRAYON}</button>
+          <div class="chap">
+            <button data-act="moins" aria-label="Chapitre précédent">−</button>
+            <span class="num">Ch. ${m.chapitre ? esc(m.chapitre) : "–"}</span>
+            <button data-act="plus" aria-label="Chapitre suivant">+</button>
           </div>
         </div>
+        <div class="titre">${esc(m.titre)}</div>
+        <div class="site">${site}</div>
       </article>`;
   }).join("");
 }
+
+// Si une image de couverture ne charge pas, on affiche l'initiale à la place
+$("liste").addEventListener("error", (e) => {
+  if (e.target.tagName === "IMG") {
+    const v = e.target.parentNode;
+    v.textContent = v.dataset.i || "?";
+  }
+}, true);
 
 // ---------- Actions sur la liste ----------
 $("liste").addEventListener("click", (e) => {
@@ -311,7 +334,7 @@ $("fCouvFichier").addEventListener("change", (e) => {
   lecteur.onload = () => {
     const img = new Image();
     img.onload = () => {
-      const max = 320;
+      const max = 400;
       const ratio = Math.min(1, max / Math.max(img.width, img.height));
       const c = document.createElement("canvas");
       c.width = Math.round(img.width * ratio);
