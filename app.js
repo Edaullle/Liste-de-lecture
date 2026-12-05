@@ -90,8 +90,11 @@ function afficherListe() {
   const q = recherche.trim().toLowerCase();
   const visibles = mangas
     .filter((m) => filtre === "tous" || m.statut === filtre)
-    .filter((m) => !q || m.titre.toLowerCase().includes(q));
-  // L'ordre affiché est celui de la liste : tu le changes en faisant glisser les couvertures.
+    .filter((m) => !q || m.titre.toLowerCase().includes(q))
+    // Les titres « en cours » passent en haut. Le tri est « stable » : à l'intérieur
+    // de chaque groupe, ton ordre à toi (celui du glisser) est conservé.
+    .sort((a, b) => (a.statut === "en cours" ? 0 : 1) - (b.statut === "en cours" ? 0 : 1));
+  // Pour le reste, l'ordre affiché est celui de la liste : tu le changes en faisant glisser les couvertures.
 
   $("compteur").textContent = `${visibles.length} titre${visibles.length > 1 ? "s" : ""}`;
 
