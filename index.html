@@ -46,11 +46,16 @@
   .filtres button.actif { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); font-weight: 700; }
 
   .liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
-  .carte { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .carte { display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .carte .couv { cursor: grab; }
+  .carte.glisse { opacity: .25; }
+  .fantome { box-shadow: 0 16px 36px rgba(0,0,0,.65); outline: 2px solid var(--accent); opacity: .96; }
+  body.en-glisse { overscroll-behavior: none; }
   .couv { position: relative; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: var(--carte2); }
   .visuel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     font-family: var(--serif); font-size: 72px; font-weight: 600; color: var(--discret); }
-  .visuel img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .visuel img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
   .puce { position: absolute; left: 8px; top: 8px; background: rgba(23,18,14,.88); font-size: 12px; font-weight: 700;
     padding: 4px 9px; border-radius: 999px; }
   .puce.en-cours { color: var(--ok); }
@@ -110,6 +115,7 @@
   <button id="btnImport">Restaurer (import)</button>
   <input type="file" id="fichierImport" accept="application/json,.json" hidden>
 </div>
+<p class="note">Pour changer l'ordre, maintiens une couverture appuyée, puis fais-la glisser à sa nouvelle place.</p>
 <p class="note">Tes données sont enregistrées sur ce téléphone uniquement. Pense à faire une sauvegarde de temps en temps.</p>
 
 <button class="fab" id="btnAjouter" aria-label="Ajouter un titre">
@@ -214,8 +220,8 @@ function afficherListe() {
   const q = recherche.trim().toLowerCase();
   const visibles = mangas
     .filter((m) => filtre === "tous" || m.statut === filtre)
-    .filter((m) => !q || m.titre.toLowerCase().includes(q))
-    .sort((a, b) => a.titre.localeCompare(b.titre, "fr", { sensitivity: "base" }));
+    .filter((m) => !q || m.titre.toLowerCase().includes(q));
+  // L'ordre affiché est celui de la liste : tu le changes en faisant glisser les couvertures.
 
   $("compteur").textContent = `${visibles.length} titre${visibles.length > 1 ? "s" : ""}`;
 
@@ -426,6 +432,110 @@ $("fichierImport").addEventListener("change", (e) => {
   };
   lecteur.readAsText(f);
 });
+
+// ---------- Changer l'ordre : appui long puis glisser ----------
+let drag = null;        // le titre en cours de déplacement
+let attente = null;     // un appui qui n'est pas encore un déplacement
+let minuteurScroll = null;
+let dernierY = 0;
+
+function point(e) {
+  const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+  return { x: t.clientX, y: t.clientY };
+}
+
+function debutAppui(e) {
+  if (drag || e.target.closest("button, a")) return;
+  const carte = e.target.closest(".carte");
+  if (!carte) return;
+  const p = point(e);
+  const tactile = e.type === "touchstart";
+  attente = { carte, x: p.x, y: p.y, tactile, minuteur: null };
+  if (tactile) {
+    // Sur téléphone : il faut garder le doigt posé un instant (sinon c'est un simple défilement)
+    attente.minuteur = setTimeout(() => { if (attente) commencer(attente.carte, attente.x, attente.y); }, 350);
+    // On écoute sur la couverture elle-même : elle bouge dans la page pendant le glisser
+    carte.addEventListener("touchmove", surTouchMove, { passive: false });
+    carte.addEventListener("touchend", terminer);
+    carte.addEventListener("touchcancel", terminer);
+  }
+}
+
+function commencer(carte, x, y) {
+  if (attente) { clearTimeout(attente.minuteur); attente = null; }
+  const couv = carte.querySelector(".couv");
+  const r = couv.getBoundingClientRect();
+  const fantome = couv.cloneNode(true);
+  fantome.classList.add("fantome");
+  fantome.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;pointer-events:none;z-index:50`;
+  document.body.appendChild(fantome);
+  drag = { carte, fantome, dx: x - r.left, dy: y - r.top };
+  carte.classList.add("glisse");
+  document.body.classList.add("en-glisse");
+  minuteurScroll = setInterval(() => {
+    if (dernierY < 90) window.scrollBy(0, -10);
+    else if (dernierY > window.innerHeight - 90) window.scrollBy(0, 10);
+  }, 16);
+  deplacer(x, y);
+}
+
+function deplacer(x, y) {
+  dernierY = y;
+  drag.fantome.style.left = (x - drag.dx) + "px";
+  drag.fantome.style.top = (y - drag.dy) + "px";
+  // Quelle fiche est sous le doigt ? On y glisse la fiche déplacée.
+  const sous = document.elementFromPoint(x, y);
+  const cible = sous && sous.closest(".carte");
+  if (cible && cible !== drag.carte && cible.parentNode === $("liste")) {
+    const r = cible.getBoundingClientRect();
+    const avant = x < r.left + r.width / 2;
+    $("liste").insertBefore(drag.carte, avant ? cible : cible.nextSibling);
+  }
+}
+
+function surTouchMove(e) {
+  const p = point(e);
+  if (drag) { e.preventDefault(); deplacer(p.x, p.y); }
+  else if (attente && Math.hypot(p.x - attente.x, p.y - attente.y) > 10) {
+    // Le doigt a bougé avant la fin de l'appui long : c'est un défilement, on annule
+    clearTimeout(attente.minuteur);
+    attente = null;
+  }
+}
+
+function terminer() {
+  if (attente) { clearTimeout(attente.minuteur); attente = null; }
+  document.querySelectorAll(".carte").forEach((c) => {
+    c.removeEventListener("touchmove", surTouchMove);
+    c.removeEventListener("touchend", terminer);
+    c.removeEventListener("touchcancel", terminer);
+  });
+  if (!drag) return;
+  clearInterval(minuteurScroll);
+  drag.fantome.remove();
+  document.body.classList.remove("en-glisse");
+  drag = null;
+  // Nouvel ordre des fiches affichées. Les fiches cachées par un filtre gardent leur place.
+  const ordre = [...$("liste").querySelectorAll(".carte")].map((c) => c.dataset.id);
+  const affichees = new Set(ordre);
+  const parId = new Map(mangas.map((m) => [m.id, m]));
+  const nouvelle = mangas.slice();
+  let k = 0;
+  mangas.forEach((m, i) => { if (affichees.has(m.id)) nouvelle[i] = parId.get(ordre[k++]); });
+  mangas = nouvelle;
+  sauver();
+  afficherListe();
+}
+
+$("liste").addEventListener("touchstart", debutAppui, { passive: true });
+$("liste").addEventListener("mousedown", (e) => { if (e.button === 0) debutAppui(e); });
+document.addEventListener("mousemove", (e) => {
+  if (drag) deplacer(e.clientX, e.clientY);
+  else if (attente && !attente.tactile && Math.hypot(e.clientX - attente.x, e.clientY - attente.y) > 6) {
+    commencer(attente.carte, attente.x, attente.y);
+  }
+});
+document.addEventListener("mouseup", terminer);
 
 // ---------- Démarrage ----------
 afficherListe();
