@@ -15,6 +15,7 @@ let recherche = "";          // texte de recherche
 let onglet = "lecture";      // "lecture" (Je lis) ou "vf" (en attente de version française)
 let editionId = null;        // id du titre en cours de modification (null = ajout)
 let couvertureCourante = ""; // couverture choisie dans le formulaire
+let focusId = null;          // titre mis en avant à la main dans « Ce soir » (sinon : le dernier lu)
 
 function charger() {
   // Même vérification qu'à l'import : une donnée abîmée ou modifiée ne peut rien casser
@@ -53,13 +54,33 @@ function luDepuis(debut) {
   const min = jourLocal(debut);
   return Object.entries(historique).reduce((t, [jour, n]) => (jour >= min ? t + n : t), 0);
 }
+// Nombre de soirs d'affilée avec au moins un chapitre lu (aujourd'hui compte, ou hier si rien encore ce soir)
+function serie() {
+  const d = new Date();
+  if (!historique[jourLocal(d)]) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (historique[jourLocal(d)] && n < 400) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
 function afficherBilan() {
   const auj = new Date();
   const lundi = new Date(auj); lundi.setDate(auj.getDate() - ((auj.getDay() + 6) % 7)); // la semaine commence lundi
   const premier = new Date(auj.getFullYear(), auj.getMonth(), 1);
-  const s = luDepuis(lundi), m = luDepuis(premier);
-  const bloc = (n, quand) => `<div><b>${n}</b><span>chapitre${n > 1 ? "s" : ""} lu${n > 1 ? "s" : ""} ${quand}</span></div>`;
-  $("bilan").innerHTML = bloc(s, "cette semaine") + bloc(m, "ce mois");
+  const s = luDepuis(lundi), m = luDepuis(premier), suite = serie();
+  const bloc = (n, quoi) => `<div><b>${n}</b><span>${quoi}</span></div>`;
+  // Une barre par jour de la semaine (lundi → dimanche), aujourd'hui en couleur
+  const jours = Array.from({ length: 7 }, (_, i) => { const d = new Date(lundi); d.setDate(lundi.getDate() + i); return d; });
+  const valeurs = jours.map((d) => historique[jourLocal(d)] || 0);
+  const max = Math.max(1, ...valeurs);
+  const lettres = ["L", "M", "M", "J", "V", "S", "D"];
+  const resume = jours.map((d, i) => `${["lundi","mardi","mercredi","jeudi","vendredi","samedi","dimanche"][i]} ${valeurs[i]}`).join(", ");
+  $("bilan").innerHTML =
+    `<div class="chiffres">${bloc(s, `chap. cette semaine`)}${bloc(m, `chap. ce mois`)}${suite > 1 ? bloc(suite, "soirs d'affilée") : ""}</div>` +
+    `<div class="barres" role="img" aria-label="Chapitres lus par jour cette semaine : ${resume}">` +
+    jours.map((d, i) => `<div class="barre${jourLocal(d) === jourLocal(auj) ? " aujourdhui" : ""}"><i></i><span>${lettres[i]}</span></div>`).join("") +
+    `</div>`;
+  // Hauteurs posées en JS (la sécurité de la page interdit les styles écrits dans le HTML)
+  $("bilan").querySelectorAll(".barre i").forEach((barre, i) => { barre.style.height = Math.round((valeurs[i] / max) * 46) + "px"; });
 }
 // Lit un numéro de chapitre : "45", "45,5" ou "45.5". Tout le reste ("S2", "45-46"…) donne null.
 function nombre(v) {
@@ -103,6 +124,11 @@ function noteSure(v) {
   const n = Math.round(Number(v));
   return Number.isFinite(n) && n >= 0 && n <= 10 ? n : "";
 }
+// Date de dernière lecture : un nombre de millisecondes plausible, sinon 0 (= jamais noté)
+function luSur(v) {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n > 1500000000000 && n < Date.now() + 86400000 ? n : 0;
+}
 function texte(v, max) { return String(v ?? "").slice(0, max).trim(); }
 function nouvelId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 // Vérifie et nettoie une liste (au chargement et à l'import) : champs bornés, statut valide,
@@ -128,6 +154,7 @@ function nettoyer(liste) {
       commentaire: texte(m.commentaire, 300),
       vf: m.vf === true, // true = rangé dans l'onglet « Attente VF »
       verifie: /^\d{4}-\d{2}-\d{2}$/.test(m.verifie) ? m.verifie : "",
+      lu: luSur(m.lu), // date (en millisecondes) du dernier chapitre noté, pour « Ce soir »
     });
   }
   return propres;
@@ -157,6 +184,8 @@ function afficherOnglets() {
   const vf = onglet === "vf";
   document.body.classList.toggle("mode-vf", vf);
   $("bilan").hidden = vf;
+  $("ceSoir").hidden = vf || !$("ceSoir").dataset.id;
+  $("ensuite").hidden = vf || !$("ensuiteListe").children.length;
   $("filtres").hidden = vf;
   $("bandeauVF").hidden = !vf;
   $("recherche").placeholder = vf ? "Rechercher dans l'attente VF" : "Rechercher un titre";
@@ -176,6 +205,7 @@ function afficherFiltres() {
 const ICONE_CRAYON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>`;
 
 function afficherListe() {
+  afficherCeSoir();
   afficherOnglets();
   afficherFiltres();
   afficherBilan();
@@ -281,19 +311,128 @@ $("liste").addEventListener("click", (e) => {
     sauver(); afficherListe(); return;
   }
 
-  // + / − : ne marche que si le chapitre est un nombre (45, 45.5…) ou vide.
-  // Un chapitre écrit en texte (« S2 ép. 10 ») n'est pas écrasé par « 1 ».
+  if (act === "plus" || act === "moins") changerChapitre(m, act === "plus" ? 1 : -1);
+});
+
+// + / − : ne marche que si le chapitre est un nombre (45, 45.5…) ou vide.
+// Un chapitre écrit en texte (« S2 ép. 10 ») n'est pas écrasé par « 1 ».
+function changerChapitre(m, sens) {
   const base = nombre(m.chapitre) ?? (m.chapitre ? null : 0);
   if (base === null) {
     alert("Le chapitre de ce titre n'est pas un nombre : modifie-le avec le crayon.");
-    return;
+    return false;
   }
-  const nouveau = act === "plus" ? base + 1 : Math.max(0, base - 1);
+  const nouveau = sens > 0 ? base + 1 : Math.max(0, base - 1);
   m.chapitre = String(Math.round(nouveau * 100) / 100);
   // Pour le bilan : + compte un chapitre lu, − annule (en cas d'appui par erreur)
-  if (nouveau !== base) noterLecture(act === "plus" ? 1 : -1);
+  if (nouveau !== base) noterLecture(sens > 0 ? 1 : -1);
+  // Le titre que tu viens d'avancer devient celui de « Ce soir »
+  if (sens > 0) { m.lu = Date.now(); if (m.id !== focusId) focusId = null; }
   sauver();
   afficherListe();
+  return true;
+}
+
+// ---------- Ce soir ----------
+// « lu aujourd'hui », « lu hier », « lu il y a 3 j »…
+function quandLu(ms) {
+  if (!ms) return "pas encore noté ici";
+  const d = new Date(ms); d.setHours(0, 0, 0, 0);
+  const jours = Math.round((new Date().setHours(0, 0, 0, 0) - d) / 86400000);
+  if (jours <= 0) return "lu aujourd'hui";
+  if (jours === 1) return "lu hier";
+  if (jours < 14) return `lu il y a ${jours} j`;
+  if (jours < 60) return `lu il y a ${Math.round(jours / 7)} sem.`;
+  return `lu il y a ${Math.round(jours / 30)} mois`;
+}
+function visuelHTML(m) {
+  const couv = couvSure(m.couverture);
+  return couv ? `<img src="${esc(couv)}" alt="" referrerpolicy="no-referrer">` : esc((m.titre[0] || "?").toUpperCase());
+}
+// Les titres « en cours », le plus récemment lu d'abord (à égalité, ton ordre à toi)
+function titresEnCours() {
+  return enLecture().filter((m) => m.statut === "en cours").sort((a, b) => b.lu - a.lu);
+}
+function afficherCeSoir() {
+  const enCours = titresEnCours();
+  const heros = enCours.find((m) => m.id === focusId) || enCours[0];
+  const zone = $("ceSoir");
+  if (!heros) {
+    zone.dataset.id = "";
+    $("ensuiteListe").innerHTML = "";
+    return;
+  }
+  zone.dataset.id = heros.id;
+  const v = $("hVisuel");
+  v.dataset.i = (heros.titre[0] || "?").toUpperCase();
+  v.innerHTML = visuelHTML(heros);
+  $("hTitre").textContent = heros.titre;
+  $("hInfo").textContent = [heros.siteNom, quandLu(heros.lu)].filter(Boolean).join(" · ");
+  $("hNum").textContent = heros.chapitre || "–";
+  const lien = urlSure(heros.siteUrl);
+  const suivant = nombre(heros.chapitre);
+  $("hLien").hidden = !lien;
+  if (lien) {
+    $("hLien").href = lien;
+    $("hLien").textContent = `Lire ${suivant !== null ? "le chapitre " + (Math.floor(suivant) + 1) : "la suite"} sur ${heros.siteNom || "le site"} ↗`;
+  }
+  // Ensuite : les 3 suivants
+  $("ensuiteListe").innerHTML = enCours.filter((m) => m !== heros).slice(0, 3).map((m) => `
+    <div class="suivant" data-id="${esc(m.id)}">
+      <div class="mini"><div class="visuel" data-i="${esc((m.titre[0] || "?").toUpperCase())}">${visuelHTML(m)}</div></div>
+      <div class="infos"><div class="t">${esc(m.titre)}</div><div class="s">Ch. ${esc(m.chapitre || "–")} · ${esc(quandLu(m.lu))}</div></div>
+      <button aria-label="Mettre ${esc(m.titre)} en avant pour ce soir"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button>
+    </div>`).join("");
+}
+function heros() { return mangas.find((m) => m.id === $("ceSoir").dataset.id); }
+function animerNumero() {
+  const b = $("hNum");
+  b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+}
+$("hPlus").addEventListener("click", () => { const m = heros(); if (m && changerChapitre(m, 1)) animerNumero(); });
+$("hMoins").addEventListener("click", () => { const m = heros(); if (m) changerChapitre(m, -1); });
+$("hModifier").addEventListener("click", () => { const m = heros(); if (m) ouvrirFormulaire(m); });
+$("ensuiteListe").addEventListener("click", (e) => {
+  const ligne = e.target.closest(".suivant");
+  if (!ligne || !e.target.closest("button")) return;
+  focusId = ligne.dataset.id;
+  afficherListe();
+  const m = mangas.find((x) => x.id === focusId);
+  if (m) toast(`Ce soir : ${m.titre}`);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+// Image de couverture qui ne charge pas : l'initiale à la place (Ce soir + Ensuite)
+for (const zone of [$("ceSoir"), $("ensuite")]) {
+  zone.addEventListener("error", (e) => {
+    if (e.target.tagName === "IMG") { const v = e.target.parentNode; v.textContent = v.dataset.i || "?"; }
+  }, true);
+}
+
+// ---------- Thèmes ----------
+let minuteurToast = null;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(minuteurToast);
+  minuteurToast = setTimeout(() => { t.hidden = true; }, 2200);
+}
+function afficherThemes() {
+  const actuel = document.documentElement.dataset.theme;
+  $("listeThemes").innerHTML = THEMES.map((t) => `
+    <button class="choix-theme" data-theme="${esc(t.id)}" aria-pressed="${t.id === actuel}">
+      <span class="apercu-theme" aria-hidden="true"></span>
+      <span><b>${esc(t.nom)}</b><small>${esc(t.ligne)}</small></span>
+    </button>`).join("");
+}
+$("btnThemes").addEventListener("click", () => { afficherThemes(); $("dlgThemes").showModal(); });
+$("btnFermerThemes").addEventListener("click", () => $("dlgThemes").close());
+$("listeThemes").addEventListener("click", (e) => {
+  const b = e.target.closest(".choix-theme");
+  if (!b) return;
+  const id = appliquerTheme(b.dataset.theme);
+  try { localStorage.setItem(CLE_THEME, id); } catch (err) {}
+  afficherThemes();
+  $("listeThemes").querySelector(`[data-theme="${id}"]`).focus();
 });
 
 $("filtres").addEventListener("click", (e) => {
@@ -403,14 +542,14 @@ $("form").addEventListener("submit", () => {
     // Si tu avances le chapitre à la main (ex : 40 → 45), ça compte dans le bilan.
     // Un nouveau titre ajouté au chapitre 100 ne compte pas : tu ne les as pas lus aujourd'hui.
     const avant = nombre(m.chapitre), apres = nombre(donnees.chapitre);
-    if (!m.vf && !donnees.vf && avant !== null && apres !== null && apres > avant && apres - avant <= 200) noterLecture(Math.round(apres - avant));
+    if (!m.vf && !donnees.vf && avant !== null && apres !== null && apres > avant && apres - avant <= 200) { noterLecture(Math.round(apres - avant)); donnees.lu = Date.now(); }
     if (m.vf && !donnees.vf && donnees.statut === "en cours" && !m.chapitre) donnees.statut = "à lire";
     // Passé dans l'attente VF : on considère qu'il vient d'être vérifié (comme un nouvel ajout)
     if (!m.vf && donnees.vf) donnees.verifie = jourLocal(new Date());
     Object.assign(m, donnees);
   } else {
     // Un titre ajouté à l'attente VF est considéré « vérifié aujourd'hui »
-    mangas.push({ id: nouvelId(), ...donnees, verifie: donnees.vf ? jourLocal(new Date()) : "" });
+    mangas.push({ id: nouvelId(), ...donnees, verifie: donnees.vf ? jourLocal(new Date()) : "", lu: 0 });
   }
   // Si tu as déplacé le titre vers l'autre espace, on affiche cet espace
   onglet = donnees.vf ? "vf" : "lecture";

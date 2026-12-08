@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mes lectures</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#17120e">
+<meta name="theme-color" content="#101620">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,23 +14,55 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="styles.css">
+<script src="theme.js"></script>
 </head>
 <body>
 
-<header>
-  <div class="entete">
-    <h1>Mes lectures</h1>
+<div class="ciel" aria-hidden="true"><i class="lucioles"></i></div>
+
+<header class="haut">
+  <h1>Mes lectures</h1>
+  <button class="rond" id="btnThemes" aria-label="Changer de thème">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-3.9-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>
+  </button>
+</header>
+
+<!-- Ce soir : le titre que tu es en train de lire, en grand -->
+<section class="ce-soir" id="ceSoir" aria-labelledby="hTitre" hidden>
+  <p class="surtitre">Ce soir</p>
+  <div class="h-couv"><div class="visuel" id="hVisuel"></div></div>
+  <h2 id="hTitre"></h2>
+  <p class="h-info" id="hInfo"></p>
+  <div class="compteur-chap">
+    <button id="hMoins" class="moins" aria-label="Retirer un chapitre">−</button>
+    <div class="h-num"><span>Chapitre lu</span><b id="hNum"></b></div>
+    <button id="hPlus" class="plus">+1 chapitre</button>
+  </div>
+  <div class="h-liens">
+    <a id="hLien" target="_blank" rel="noopener noreferrer" hidden></a>
+    <button id="hModifier" class="lien-btn">Modifier la fiche</button>
+  </div>
+</section>
+
+<section class="ensuite" id="ensuite" aria-labelledby="ensuiteTitre" hidden>
+  <h2 id="ensuiteTitre">Ensuite</h2>
+  <div id="ensuiteListe"></div>
+</section>
+
+<section class="bilan" id="bilan" aria-label="Bilan de lecture"></section>
+
+<section class="biblio" aria-labelledby="biblioTitre">
+  <div class="biblio-tete">
+    <h2 id="biblioTitre">Bibliothèque</h2>
     <div class="compteur" id="compteur"></div>
   </div>
   <div class="onglets" id="onglets" role="tablist"></div>
-  <div class="bilan" id="bilan"></div>
   <p class="bandeau-vf" id="bandeauVF" hidden>Les titres repérés mais pas encore traduits. Appuie sur « ↻ » quand tu as vérifié, et sur « Dispo en VF » le jour où il sort en français : il passe dans « Je lis ».</p>
   <label for="recherche" class="cache">Rechercher un titre</label>
   <input type="search" id="recherche" placeholder="Rechercher un titre" autocomplete="off">
   <div class="filtres" id="filtres"></div>
-</header>
-
-<main class="liste" id="liste"></main>
+  <main class="liste" id="liste"></main>
+</section>
 
 <div class="pied">
   <button id="btnExport">Sauvegarder (export)</button>
@@ -43,6 +75,14 @@
 <button class="fab" id="btnAjouter" aria-label="Ajouter un titre">
   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
 </button>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<dialog id="dlgThemes" aria-labelledby="themesTitre">
+  <h2 id="themesTitre">Thème</h2>
+  <div class="themes" id="listeThemes"></div>
+  <div class="actions"><button type="button" id="btnFermerThemes" class="primaire">C'est bon</button></div>
+</dialog>
 
 <dialog id="dlg">
   <form id="form" method="dialog">
