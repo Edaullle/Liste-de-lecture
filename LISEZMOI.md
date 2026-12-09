@@ -25,3 +25,4 @@ Un iPhone ne peut installer l'appli que depuis une adresse en https://. Il faut 
 - Installe l'appli depuis l'écran d'accueil et ouvre-la toujours par là : c'est dans ce mode que les données sont conservées de façon fiable.
 - Si tu renommes le dépôt, l'adresse change (l'ancienne ne marche plus). Fais un export avant, rouvre la nouvelle adresse dans Safari, ajoute-la à l'écran d'accueil et fais « Restaurer ».
 - Pour modifier l'appli plus tard, change le numéro de version dans `sw.js` (ex. `manhwa-v11` > `manhwa-v12`) après chaque changement, sinon le téléphone garde l'ancienne version en cache.
+- Les photos de couverture sont rangées à part (IndexedDB), pas dans la liste : il n'y a plus de risque de « stockage plein » à cause des photos. Le bas de la page indique la place utilisée. La sauvegarde (export) contient toujours les photos.

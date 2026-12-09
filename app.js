@@ -1,7 +1,9 @@
 "use strict";
 
 // ---------- Données ----------
-// Tout est stocké dans le navigateur du téléphone (localStorage), sous cette clé.
+// La liste est stockée dans le navigateur du téléphone (localStorage), sous cette clé.
+// Les photos de couverture, elles, sont rangées à part (IndexedDB, voir « Photos » plus bas) :
+// le localStorage est limité à environ 5 Mo, IndexedDB a beaucoup plus de place.
 const CLE = "manhwa-tracker-v1";
 const CLE_HISTO = "manhwa-historique-v1"; // chapitres lus par jour, pour le bilan
 const STATUTS = ["en cours", "en pause", "en attente de reprise", "à lire", "terminé"];
@@ -90,7 +92,105 @@ function nombre(v) {
 
 function sauver() {
   try { localStorage.setItem(CLE, JSON.stringify(mangas)); }
-  catch (e) { alert("Impossible d'enregistrer (stockage plein ?). Fais une sauvegarde et utilise des liens d'images plutôt que des photos."); }
+  catch (e) { alert("Impossible d'enregistrer (stockage plein ?). Fais tout de suite une sauvegarde (export)."); }
+  afficherStockage();
+}
+
+// ---------- Photos de couverture (IndexedDB) ----------
+// Une photo n'est plus écrite dans la liste : la fiche garde juste une étiquette « idb:identifiant »,
+// et la photo elle-même (le même texte « data:image/jpeg;base64,… » qu'avant) est rangée dans IndexedDB.
+// Si IndexedDB ne marche pas (cas rare), l'appli fait comme avant : la photo reste dans la liste.
+const BASE_PHOTOS = "mes-lectures-photos";
+let db = null;              // la base IndexedDB (null = indisponible)
+const photos = new Map();   // identifiant -> photo, gardées en mémoire pour l'affichage et l'export
+
+// Petit outil : transforme une demande IndexedDB (qui répond plus tard) en promesse qu'on peut attendre
+function attendre(demande) {
+  return new Promise((ok, ko) => { demande.onsuccess = () => ok(demande.result); demande.onerror = () => ko(demande.error); });
+}
+function finTransaction(t) {
+  return new Promise((ok, ko) => { t.oncomplete = () => ok(); t.onerror = t.onabort = () => ko(t.error || new Error("IndexedDB")); });
+}
+function ouvrirBase() {
+  const demande = indexedDB.open(BASE_PHOTOS, 1);
+  demande.onupgradeneeded = () => {
+    demande.result.createObjectStore("photos");  // les photos, rangées par identifiant
+    demande.result.createObjectStore("secours"); // copie de la liste d'avant le rangement (filet de sécurité)
+  };
+  return attendre(demande);
+}
+async function lirePhotos() {
+  const t = db.transaction("photos", "readonly");
+  const s = t.objectStore("photos");
+  const [cles, valeurs] = await Promise.all([attendre(s.getAllKeys()), attendre(s.getAll())]);
+  cles.forEach((id, i) => { const d = valeurs[i] && couvSure(valeurs[i].data); if (d.startsWith("data:")) photos.set(id, d); });
+}
+// Avant le tout premier rangement, on garde une copie de la liste telle qu'elle était
+async function garderSecours() {
+  const brut = localStorage.getItem(CLE);
+  if (!brut) return;
+  const t = db.transaction("secours", "readwrite");
+  const s = t.objectStore("secours");
+  if (!(await attendre(s.getKey("avant-photos")))) s.put({ date: Date.now(), liste: brut }, "avant-photos");
+  await finTransaction(t);
+}
+// Range dans IndexedDB toutes les photos encore écrites dans la liste.
+// On écrit d'abord les photos, et seulement quand c'est bien fini, on remplace la photo par son étiquette.
+// Si quelque chose échoue, la liste n'est pas touchée : rien n'est perdu.
+async function rangerPhotos() {
+  if (!db) return 0;
+  const aRanger = mangas.filter((m) => m.couverture.startsWith("data:"))
+    .map((m) => ({ m, id: nouvelId(), data: m.couverture }));
+  if (!aRanger.length) return 0;
+  try {
+    const t = db.transaction("photos", "readwrite");
+    const s = t.objectStore("photos");
+    for (const p of aRanger) s.put({ data: p.data, cree: Date.now() }, p.id);
+    await finTransaction(t);
+  } catch (e) { return 0; }
+  for (const p of aRanger) {
+    photos.set(p.id, p.data);
+    if (p.m.couverture === p.data) p.m.couverture = "idb:" + p.id;
+  }
+  return aRanger.length;
+}
+// Efface les photos qui ne servent plus (titre supprimé, photo changée…), seulement après 7 jours.
+// Par prudence, on ne fait rien si la liste est vide (elle a peut-être un souci).
+function nettoyerPhotos() {
+  if (!db || !mangas.length) return;
+  const utilisees = new Set(mangas.filter((m) => m.couverture.startsWith("idb:")).map((m) => m.couverture.slice(4)));
+  const limite = Date.now() - 7 * 86400000;
+  try {
+    const curseur = db.transaction("photos", "readwrite").objectStore("photos").openCursor();
+    curseur.onsuccess = () => {
+      const c = curseur.result;
+      if (!c) return;
+      if (!utilisees.has(c.key) && !(c.value && c.value.cree > limite)) { c.delete(); photos.delete(c.key); }
+      c.continue();
+    };
+  } catch (e) {}
+}
+// L'image à afficher pour une couverture : le lien, ou la photo retrouvée dans IndexedDB
+function srcCouv(c) {
+  const s = couvSure(c);
+  return s.startsWith("idb:") ? (photos.get(s.slice(4)) || "") : s;
+}
+// Petit indicateur en bas de page : combien de place prend la liste, et combien de photos sont rangées à part
+function afficherStockage() {
+  const zone = $("stockage");
+  if (!zone) return;
+  let taille = 0;
+  try { taille = (localStorage.getItem(CLE) || "").length + (localStorage.getItem(CLE_HISTO) || "").length; } catch (e) {}
+  // On compte prudemment : 2,5 millions de caractères (Safari annonce 5 Mo, mais peut compter 2 octets par caractère)
+  const pct = Math.min(100, Math.ceil((taille / 2500000) * 100));
+  const rangees = mangas.filter((m) => m.couverture.startsWith("idb:"));
+  const poids = rangees.reduce((t, m) => t + (photos.get(m.couverture.slice(4)) || "").length, 0);
+  let msg = `Espace utilisé par la liste : ${pct} %.`;
+  if (rangees.length) msg += ` ${rangees.length} photo${rangees.length > 1 ? "s" : ""} de couverture rangée${rangees.length > 1 ? "s" : ""} à part (${(poids / 1e6).toFixed(1).replace(".", ",")} Mo).`;
+  if (!db) msg += " Rangement séparé des photos indisponible : elles restent dans la liste.";
+  if (pct >= 70) msg += " Attention, c'est presque plein : fais une sauvegarde.";
+  zone.textContent = msg;
+  zone.classList.toggle("alerte", pct >= 70);
 }
 
 // ---------- Outils ----------
@@ -108,9 +208,11 @@ function urlSure(u) {
   try { const x = new URL(u); return (x.protocol === "http:" || x.protocol === "https:") ? x.href : ""; }
   catch (e) { return ""; }
 }
-// Couverture : un lien https, ou une photo de ton téléphone (image encodée). Rien d'autre.
+// Couverture : un lien https, une photo de ton téléphone (image encodée),
+// ou l'étiquette « idb:… » d'une photo rangée dans IndexedDB. Rien d'autre.
 function couvSure(u) {
   const s = String(u ?? "").trim();
+  if (/^idb:[A-Za-z0-9_-]{1,40}$/.test(s)) return s;
   if (s.startsWith("data:image/")) {
     const m = /^data:image\/(jpeg|png|webp|gif);base64,/.exec(s);
     if (!m || s.length > MAX_COUVERTURE || !/^[A-Za-z0-9+\/=]*$/.test(s.slice(m[0].length))) return "";
@@ -235,7 +337,7 @@ function afficherListe() {
 
   $("liste").innerHTML = visibles.map((m) => {
     const initiale = (m.titre[0] || "?").toUpperCase();
-    const couv = couvSure(m.couverture);
+    const couv = srcCouv(m.couverture);
     const visuel = couv
       ? `<img src="${esc(couv)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
       : esc(initiale);
@@ -346,7 +448,7 @@ function quandLu(ms) {
   return `lu il y a ${Math.round(jours / 30)} mois`;
 }
 function visuelHTML(m) {
-  const couv = couvSure(m.couverture);
+  const couv = srcCouv(m.couverture);
   return couv ? `<img src="${esc(couv)}" alt="" referrerpolicy="no-referrer">` : esc((m.titre[0] || "?").toUpperCase());
 }
 // Les titres « en cours », le plus récemment lu d'abord (à égalité, ton ordre à toi)
@@ -462,7 +564,8 @@ $("fVF").addEventListener("change", majFormVF);
 
 function majApercu() {
   const img = $("apercu");
-  if (couvertureCourante) { img.src = couvertureCourante; img.style.display = "block"; }
+  const src = srcCouv(couvertureCourante);
+  if (src) { img.src = src; img.style.display = "block"; }
   else { img.removeAttribute("src"); img.style.display = "none"; }
 }
 
@@ -482,7 +585,7 @@ function ouvrirFormulaire(m) {
   $("fCouvFichier").value = "";
   couvertureCourante = m ? m.couverture : "";
   // Si la couverture est un lien (pas une photo importée), on la montre dans le champ lien
-  $("fCouvUrl").value = couvertureCourante.startsWith("data:") ? "" : couvertureCourante;
+  $("fCouvUrl").value = /^(data|idb):/.test(couvertureCourante) ? "" : couvertureCourante;
   $("btnSupprimer").hidden = !m;
   majApercu();
   $("dlg").showModal();
@@ -497,7 +600,7 @@ $("fCouvUrl").addEventListener("input", (e) => {
   majApercu();
 });
 
-// Photo importée : on la réduit (400 px max) pour ne pas saturer le stockage
+// Photo importée : on la réduit (400 px max) et on la compresse (qualité 0,75) pour qu'elle reste légère
 $("fCouvFichier").addEventListener("change", (e) => {
   const fichier = e.target.files[0];
   if (!fichier) return;
@@ -517,14 +620,14 @@ $("fCouvFichier").addEventListener("change", (e) => {
     c.width = Math.round(img.width * ratio);
     c.height = Math.round(img.height * ratio);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    couvertureCourante = c.toDataURL("image/jpeg", 0.8);
+    couvertureCourante = c.toDataURL("image/jpeg", 0.75);
     $("fCouvUrl").value = "";
     majApercu();
   };
   img.src = adresse;
 });
 
-$("form").addEventListener("submit", () => {
+$("form").addEventListener("submit", async () => {
   const donnees = {
     titre: $("fTitre").value.trim(),
     chapitre: $("fChapitre").value.trim(),
@@ -555,6 +658,7 @@ $("form").addEventListener("submit", () => {
   onglet = donnees.vf ? "vf" : "lecture";
   // Si un filtre de statut cacherait le titre qu'on vient d'enregistrer, on revient sur « Tous »
   if (!donnees.vf && filtre !== "tous" && filtre !== donnees.statut) filtre = "tous";
+  await rangerPhotos(); // une nouvelle photo part dans IndexedDB avant d'enregistrer la liste
   sauver();
   afficherListe();
 });
@@ -571,8 +675,10 @@ $("btnSupprimer").addEventListener("click", () => {
 
 // ---------- Sauvegarde / restauration ----------
 $("btnExport").addEventListener("click", async () => {
-  // La sauvegarde contient les titres ET l'historique du bilan
-  const contenu = JSON.stringify({ app: "mes-lectures", version: 2, titres: mangas, historique }, null, 2);
+  // La sauvegarde contient les titres ET l'historique du bilan.
+  // Les photos rangées à part sont remises dans le fichier : il reste complet, et lisible par l'ancienne version.
+  const titres = mangas.map((m) => (m.couverture.startsWith("idb:") ? { ...m, couverture: srcCouv(m.couverture) } : m));
+  const contenu = JSON.stringify({ app: "mes-lectures", version: 2, titres, historique }, null, 2);
   const nom = "manhwa-sauvegarde-" + jourLocal(new Date()) + ".json"; // date locale (pas UTC)
   const fichier = new File([contenu], nom, { type: "application/json" });
   // Sur iPhone : feuille de partage (Enregistrer dans Fichiers, AirDrop, mail…)
@@ -592,7 +698,7 @@ $("fichierImport").addEventListener("change", (e) => {
   if (!f) return;
   if (f.size > 20 * 1024 * 1024) { alert("Ce fichier est trop gros pour être une sauvegarde."); e.target.value = ""; return; }
   const lecteur = new FileReader();
-  lecteur.onload = () => {
+  lecteur.onload = async () => {
     try {
       const donnees = JSON.parse(lecteur.result);
       // Ancien format = une simple liste ; nouveau format = { titres, historique }
@@ -601,6 +707,7 @@ $("fichierImport").addEventListener("change", (e) => {
       const propres = nettoyer(liste);
       if (confirm(`Remplacer ta liste actuelle (${mangas.length}) par la sauvegarde (${propres.length} titres) ?`)) {
         mangas = propres;
+        await rangerPhotos(); // les photos du fichier partent dans IndexedDB, pas dans la liste
         sauver();
         if (!Array.isArray(donnees) && donnees.historique) {
           historique = nettoyerHisto(donnees.historique);
@@ -721,7 +828,22 @@ document.addEventListener("mousemove", (e) => {
 document.addEventListener("mouseup", terminer);
 
 // ---------- Démarrage ----------
-afficherListe();
+// On ouvre d'abord la base des photos, on y range les photos encore écrites dans la liste
+// (la première fois, ce sont toutes tes photos actuelles), puis on affiche.
+async function demarrer() {
+  try {
+    db = await ouvrirBase();
+    await lirePhotos();
+    if (mangas.some((m) => m.couverture.startsWith("data:"))) {
+      await garderSecours();
+      if (await rangerPhotos()) sauver();
+    }
+    nettoyerPhotos();
+  } catch (e) { db = null; } // pas d'IndexedDB : l'appli marche comme avant
+  afficherListe();
+  afficherStockage();
+}
+demarrer();
 
 // Demande au navigateur de ne pas effacer nos données s'il manque de place (sans effet si refusé)
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
