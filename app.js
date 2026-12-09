@@ -48,6 +48,7 @@ function noterLecture(n) {
   historique[jour] = Math.max(0, (historique[jour] || 0) + n);
   if (!historique[jour]) delete historique[jour];
   try { localStorage.setItem(CLE_HISTO, JSON.stringify(historique)); } catch (e) {}
+  if (typeof planifierEnvoi === "function") planifierEnvoi(); // sauvegarde en ligne (cloud.js)
 }
 // Total des chapitres lus depuis une date (incluse)
 function luDepuis(debut) {
@@ -89,7 +90,10 @@ function nombre(v) {
 }
 
 function sauver() {
-  try { localStorage.setItem(CLE, JSON.stringify(mangas)); }
+  try {
+    localStorage.setItem(CLE, JSON.stringify(mangas));
+    if (typeof planifierEnvoi === "function") planifierEnvoi(); // sauvegarde en ligne (cloud.js)
+  }
   catch (e) { alert("Impossible d'enregistrer (stockage plein ?). Fais une sauvegarde et utilise des liens d'images plutôt que des photos."); }
 }
 

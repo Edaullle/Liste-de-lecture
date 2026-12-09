@@ -1,7 +1,7 @@
 // Service worker : garde les fichiers de l'appli en cache pour qu'elle s'ouvre sans réseau.
 // Si tu modifies l'appli, change le numéro de version ci-dessous pour forcer la mise à jour.
-const VERSION = "manhwa-v13";
-const FICHIERS = ["./", "index.html", "styles.css", "app.js", "theme.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
+const VERSION = "manhwa-v14";
+const FICHIERS = ["./", "index.html", "styles.css", "app.js", "cloud.js", "theme.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
   // cache: "reload" = on va chercher les fichiers sur GitHub, pas dans le cache du navigateur.
@@ -22,5 +22,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   // Fichiers de l'appli : cache d'abord. Le reste (images de couvertures en ligne) : réseau normal.
   if (url.origin !== location.origin) return;
+  // Sauvegarde en ligne : jamais de cache, toujours le serveur
+  if (url.pathname.includes("/api/")) return;
   e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
 });

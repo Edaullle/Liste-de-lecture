@@ -67,10 +67,11 @@
 <div class="pied">
   <button id="btnExport">Sauvegarder (export)</button>
   <button id="btnImport">Restaurer (import)</button>
+  <button id="btnCloud">Sauvegarde en ligne</button>
   <input type="file" id="fichierImport" accept="application/json,.json" hidden>
 </div>
 <p class="note">Pour changer l'ordre, maintiens une couverture appuyée, puis fais-la glisser à sa nouvelle place.</p>
-<p class="note">Tes données sont enregistrées sur ce téléphone uniquement. Pense à faire une sauvegarde de temps en temps.</p>
+<p class="note">Tes données sont enregistrées sur ce téléphone. Avec la sauvegarde en ligne activée, une copie part aussi sur ton serveur Cloudflare. Garde quand même un export de temps en temps.</p>
 
 <button class="fab" id="btnAjouter" aria-label="Ajouter un titre">
   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -82,6 +83,27 @@
   <h2 id="themesTitre">Thème</h2>
   <div class="themes" id="listeThemes"></div>
   <div class="actions"><button type="button" id="btnFermerThemes" class="primaire">C'est bon</button></div>
+</dialog>
+
+<dialog id="dlgCloud" aria-labelledby="cloudTitre">
+  <h2 id="cloudTitre">Sauvegarde en ligne</h2>
+  <p class="note" id="cloudStatut"></p>
+  <button type="button" id="btnCloudForcer" class="lien-btn" hidden>Remplacer la sauvegarde en ligne par ce téléphone</button>
+
+  <label for="cloudCode">Code secret (le même que dans Cloudflare)</label>
+  <input type="password" id="cloudCode" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="actions">
+    <button type="button" id="btnCloudCreer">Créer un code</button>
+    <button type="button" id="btnCloudCode" class="primaire">Enregistrer</button>
+  </div>
+
+  <div id="cloudRestaurer" hidden>
+    <label for="cloudVersions">Revenir à une sauvegarde</label>
+    <select id="cloudVersions"></select>
+    <div class="actions"><button type="button" id="btnCloudRestaurer">Restaurer cette version</button></div>
+  </div>
+
+  <div class="actions"><button type="button" id="btnFermerCloud">Fermer</button></div>
 </dialog>
 
 <dialog id="dlg">
@@ -139,5 +161,6 @@
 </dialog>
 
 <script src="app.js" defer></script>
+<script src="cloud.js" defer></script>
 </body>
 </html>
