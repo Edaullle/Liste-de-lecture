@@ -30,15 +30,21 @@ Un iPhone ne peut installer l'appli que depuis une adresse en https://. Il faut 
 
 Quand elle est activée, l'appli envoie ta liste sur ton propre espace Cloudflare quelques secondes après chaque modification. L'export manuel reste disponible et reste ton filet de secours.
 
-Ça ne marche que si l'appli est hébergée sur **Cloudflare Pages relié au dépôt GitHub** (le dossier `functions/` contient la partie serveur ; un simple glisser-déposer des fichiers dans Cloudflare ne la met pas en ligne).
+La partie serveur est dans `worker.js`. Elle ne marche que si l'appli est hébergée sur un **Worker Cloudflare** (voir le guide de déménagement), avec `wrangler.jsonc` qui contient ces lignes en plus :
+
+```jsonc
+"main": "worker.js",
+"assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+"kv_namespaces": [{ "binding": "SAUVEGARDES", "id": "COLLE-ICI-L-ID-DU-KV" }]
+```
 
 Réglages à faire une seule fois :
 
 1. Dans l'appli : bouton « Sauvegarde en ligne » > « Créer un code ». Le code est copié : colle-le dans une note, tu en as besoin juste après. Ne le partage avec personne : il donne accès à ta liste.
-2. Dans Cloudflare : Stockage et bases de données (Storage & Databases) > KV > Créer (Create), nom `lectures-sauvegardes`.
-3. Dans ton projet Pages > Paramètres (Settings) > Liaisons (Bindings) > Ajouter > Espace de noms KV : nom de la variable `SAUVEGARDES`, espace `lectures-sauvegardes`.
-4. Toujours dans Paramètres > Variables et secrets > Ajouter : type **Secret**, nom `CODE_SAUVEGARDE`, valeur = ton code.
-5. Relance un déploiement (Déploiements > les « … » du dernier > Réessayer le déploiement), sinon les réglages ne sont pas pris en compte.
+2. Dans Cloudflare : Stockage et bases de données (Storage & Databases) > KV > Créer (Create), nom `lectures-sauvegardes`. Copie son **ID** (une longue suite de chiffres et de lettres ; ce n'est pas un secret).
+3. Dans `wrangler.jsonc` sur GitHub, remplace `COLLE-ICI-L-ID-DU-KV` par cet ID et valide (Commit).
+4. Dans Cloudflare, ouvre ton Worker > Paramètres (Settings) > Variables et secrets > Ajouter : type **Secret**, nom `CODE_SAUVEGARDE`, valeur = ton code.
+5. Attends le nouveau déploiement (une à deux minutes après le Commit).
 6. Dans l'appli : colle le code et appuie sur « Enregistrer ». « Dernier envoi : … » doit apparaître.
 
 Bon à savoir :

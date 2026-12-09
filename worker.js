@@ -1,9 +1,9 @@
 // Sauvegarde en ligne de « Mes lectures ».
-// Ce fichier ne tourne PAS sur le téléphone : il tourne chez Cloudflare (Pages Functions),
-// à l'adresse /api/sauvegarde du même site que l'appli.
+// Ce fichier ne tourne PAS sur le téléphone : il tourne chez Cloudflare (Worker).
+// Il répond à l'adresse /api/sauvegarde ; tout le reste (les fichiers de l'appli) est servi tel quel.
 //
 // Réglages à faire une fois dans Cloudflare (voir LISEZMOI.md) :
-//  - un espace de stockage KV relié au projet sous le nom SAUVEGARDES
+//  - un espace de stockage KV relié sous le nom SAUVEGARDES (dans wrangler.jsonc)
 //  - une variable secrète CODE_SAUVEGARDE = ton code (au moins 20 caractères)
 //
 // Ce qui est rangé dans le KV :
@@ -45,7 +45,7 @@ async function versions(kv) {
     .sort((a, b) => b.jour.localeCompare(a.jour));
 }
 
-export async function onRequest({ request, env }) {
+async function sauvegarde(request, env) {
   const kv = env.SAUVEGARDES;
   if (!kv) return reponse({ erreur: "Le stockage SAUVEGARDES n'est pas relié au projet Cloudflare." }, 500);
   if (!(await codeValide(request, env))) return reponse({ erreur: "Code refusé." }, 401);
@@ -108,3 +108,11 @@ export async function onRequest({ request, env }) {
 
   return reponse({ erreur: "Méthode non prise en charge." }, 405);
 }
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/sauvegarde") return sauvegarde(request, env);
+    return env.ASSETS.fetch(request); // les fichiers de l'appli (index.html, app.js…)
+  },
+};
