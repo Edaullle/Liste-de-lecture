@@ -1,0 +1,8 @@
+# Fichiers du dépôt à NE PAS mettre en ligne (ils ne servent pas à l'appli)
+.git
+.assetsignore
+wrangler.jsonc
+LISEZMOI.md
+# Code de la future sauvegarde en ligne : il tourne chez Cloudflare, il ne doit pas être lisible
+worker.js
+functions

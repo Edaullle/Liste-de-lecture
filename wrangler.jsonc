@@ -1,0 +1,11 @@
+// Réglages pour Cloudflare (Workers, fichiers statiques).
+// Dit simplement : « sers les fichiers de ce dossier tels quels ».
+// Pas de serveur, pas de code qui tourne chez Cloudflare (pour l'instant).
+// La sauvegarde en ligne ajoutera ici quelques lignes plus tard.
+{
+  "name": "mes-lectures",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    "directory": "."
+  }
+}
