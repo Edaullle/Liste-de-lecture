@@ -86,9 +86,11 @@
   <div class="menu">
     <button id="btnVersSurveiller"><span>À surveiller</span><small id="nbSurveiller"></small></button>
     <button id="btnThemes2"><span>Thème</span><small id="nomTheme"></small></button>
-    <button id="btnExport"><span>Sauvegarder (export)</span><small>›</small></button>
+    <button id="btnExport"><span>Sauvegarder (export)</span><small id="infoExport">›</small></button>
     <button id="btnImport"><span>Restaurer (import)</span><small>›</small></button>
+    <button id="btnAnnulerImport" hidden><span>Annuler la dernière restauration</span><small>›</small></button>
   </div>
+  <p class="rappel" id="rappelExport" hidden>Pas de sauvegarde depuis plus d'un mois. Si ce téléphone se perd ou se réinitialise, ta liste part avec. Appuie sur « Sauvegarder ».</p>
   <input type="file" id="fichierImport" accept="application/json,.json" hidden>
   <p class="note">Tes données sont enregistrées sur ce téléphone uniquement. Pense à faire une sauvegarde de temps en temps.</p>
 </section>
@@ -107,7 +109,7 @@
   <button data-vue="surveiller">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>À surveiller
   </button>
-  <button data-vue="plus">
+  <button data-vue="plus" id="ongletPlus">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Plus
   </button>
 </nav>

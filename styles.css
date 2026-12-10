@@ -210,6 +210,10 @@ body.en-glisse { overscroll-behavior: none; }
   border: 0; border-bottom: 1px solid var(--ligne); background: none; color: var(--texte); font-size: 15px; font-weight: 600; text-align: left; }
 .menu button:last-child { border-bottom: 0; }
 .menu small { color: var(--discret); font-size: 14px; font-weight: 500; }
+.rappel { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--accent); color: var(--texte); font-size: 14px; line-height: 1.4; }
+/* Petit point sur l'onglet Plus quand la dernière sauvegarde est trop ancienne */
+.barre-onglets button.a-rappel { position: relative; }
+.barre-onglets button.a-rappel::after { content: ""; position: absolute; top: 6px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 
 /* ===================== Barre d'onglets en bas ===================== */
 .barre-onglets { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0;

@@ -4,12 +4,16 @@
 // Tout est stocké dans le navigateur du téléphone (localStorage), sous cette clé.
 const CLE = "manhwa-tracker-v1";
 const CLE_HISTO = "manhwa-historique-v1"; // chapitres lus par jour, pour le bilan
+const CLE_ABIME = "manhwa-tracker-abime";        // copie de secours si les données ne se lisent plus
+const CLE_AVANT = "manhwa-avant-restauration";    // ta liste d'avant la dernière restauration
+const CLE_DERNIERE = "lectures-derniere-sauvegarde"; // date du dernier export (pour te le rappeler)
 const STATUTS = ["en cours", "en pause", "en attente de reprise", "à lire", "terminé"];
 const MAX_TITRES = 2000;        // limite de fiches (évite un fichier piégé géant)
 const MAX_COUVERTURE = 700000;  // taille max d'une photo enregistrée (en caractères)
 // Langues proposées pour les titres « À surveiller » ("" = pas précisé)
 const LANGUES = ["", "FR", "EN", "KR", "JP", "CN", "ES", "Autre"];
 
+let donneesAbimees = false;  // true si la liste enregistrée n'a pas pu être lue au démarrage
 let mangas = charger();      // la liste complète des titres
 let historique = chargerHisto(); // { "2026-12-05": 7, ... } = chapitres lus ce jour-là
 let filtre = "tous";         // filtre de statut actif
@@ -22,8 +26,17 @@ let focusId = null;          // titre mis en avant à la main dans « Ce soir »
 
 function charger() {
   // Même vérification qu'à l'import : une donnée abîmée ou modifiée ne peut rien casser
-  try { return nettoyer(JSON.parse(localStorage.getItem(CLE) || "[]")); }
-  catch (e) { return []; }
+  let brut = null;
+  try {
+    brut = localStorage.getItem(CLE);
+    return nettoyer(JSON.parse(brut || "[]"));
+  } catch (e) {
+    // Avant : on repartait d'une liste vide et la prochaine modif effaçait tout pour de bon.
+    // Maintenant : on met le texte illisible de côté (pour pouvoir le récupérer) et on prévient.
+    donneesAbimees = true;
+    try { if (brut && !localStorage.getItem(CLE_ABIME)) localStorage.setItem(CLE_ABIME, brut); } catch (err) {}
+    return [];
+  }
 }
 // ---------- Historique de lecture (pour le bilan) ----------
 // On ne garde qu'un compteur par jour : c'est léger et ça suffit pour la semaine et le mois.
@@ -93,8 +106,15 @@ function nombre(v) {
 }
 
 function sauver() {
-  try { localStorage.setItem(CLE, JSON.stringify(mangas)); }
-  catch (e) { alert("Impossible d'enregistrer (stockage plein ?). Fais une sauvegarde et utilise des liens d'images plutôt que des photos."); }
+  try { localStorage.setItem(CLE, JSON.stringify(mangas)); return true; }
+  catch (e) {
+    // Le stockage est plein : on libère d'abord la copie « avant restauration » si elle existe, puis on réessaie
+    if (localStorage.getItem(CLE_AVANT)) {
+      try { localStorage.removeItem(CLE_AVANT); localStorage.setItem(CLE, JSON.stringify(mangas)); majAnnulerImport(); return true; } catch (err) {}
+    }
+    alert("Impossible d'enregistrer (stockage plein ?). Fais une sauvegarde et utilise des liens d'images plutôt que des photos.");
+    return false;
+  }
 }
 
 // ---------- Outils ----------
@@ -133,6 +153,8 @@ function luSur(v) {
   const n = Math.floor(Number(v));
   return Number.isFinite(n) && n > 1500000000000 && n < Date.now() + 86400000 ? n : 0;
 }
+// Pour la recherche : minuscules et sans accents (« Solo leveling » trouve « Sólo Leveling »)
+function simple(s) { return String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
 function texte(v, max) { return String(v ?? "").slice(0, max).trim(); }
 function nouvelId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 // Vérifie et nettoie une liste (au chargement et à l'import) : champs bornés, statut valide,
@@ -198,6 +220,29 @@ function afficherVue() {
   $("nbSurveiller").textContent = `${enAttenteVF().length} titre${enAttenteVF().length > 1 ? "s" : ""} ›`;
   const t = THEMES.find((x) => x.id === document.documentElement.dataset.theme);
   $("nomTheme").textContent = (t ? t.nom : "") + " ›";
+  afficherRappelSauvegarde();
+}
+
+// ---------- Rappel de sauvegarde ----------
+// Tes données ne vivent que sur ce téléphone : l'appli te dit depuis quand tu n'as pas fait d'export,
+// et met un petit point sur l'onglet « Plus » au-delà de 30 jours.
+function joursDepuisSauvegarde() {
+  let d = "";
+  try { d = localStorage.getItem(CLE_DERNIERE) || ""; } catch (e) {}
+  const ms = Number(d);
+  if (!ms) return null;
+  return Math.max(0, Math.floor((Date.now() - ms) / 86400000));
+}
+function afficherRappelSauvegarde() {
+  const j = joursDepuisSauvegarde();
+  $("infoExport").textContent = j === null ? "jamais ›" : j === 0 ? "aujourd'hui ›" : `il y a ${j} j ›`;
+  const enRetard = mangas.length > 0 && (j === null || j > 30);
+  $("ongletPlus").classList.toggle("a-rappel", enRetard);
+  $("rappelExport").hidden = !enRetard;
+}
+function noterSauvegarde() {
+  try { localStorage.setItem(CLE_DERNIERE, String(Date.now())); } catch (e) {}
+  afficherRappelSauvegarde();
 }
 function changerVue(v) {
   if (v === vue) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
@@ -224,12 +269,12 @@ function afficherListe() {
   afficherVue();
   afficherFiltres();
   afficherBilan();
-  const q = recherche.trim().toLowerCase();
+  const q = simple(recherche.trim());
   const vf = onglet === "vf";
   const espace = vf ? enAttenteVF() : enLecture();
   const visibles = espace
     .filter((m) => vf || filtre === "tous" || m.statut === filtre)
-    .filter((m) => !q || m.titre.toLowerCase().includes(q))
+    .filter((m) => !q || simple(m.titre).includes(q))
     // Les titres « en cours » passent en haut. Le tri est « stable » : à l'intérieur
     // de chaque groupe, ton ordre à toi (celui du glisser) est conservé.
     .sort((a, b) => (a.statut === "en cours" ? 0 : 1) - (b.statut === "en cours" ? 0 : 1));
@@ -608,18 +653,22 @@ $("btnSupprimer").addEventListener("click", () => {
 // ---------- Sauvegarde / restauration ----------
 $("btnExport").addEventListener("click", async () => {
   // La sauvegarde contient les titres ET l'historique du bilan
-  const contenu = JSON.stringify({ app: "mes-lectures", version: 2, titres: mangas, historique }, null, 2);
+  // On y met aussi ton thème, pour le retrouver après une restauration sur un autre téléphone
+  const theme = document.documentElement.dataset.theme;
+  const contenu = JSON.stringify({ app: "mes-lectures", version: 2, titres: mangas, historique, theme }, null, 2);
   const nom = "manhwa-sauvegarde-" + jourLocal(new Date()) + ".json"; // date locale (pas UTC)
   const fichier = new File([contenu], nom, { type: "application/json" });
   // Sur iPhone : feuille de partage (Enregistrer dans Fichiers, AirDrop, mail…)
   if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
-    try { await navigator.share({ files: [fichier] }); return; } catch (e) { if (e.name === "AbortError") return; }
+    try { await navigator.share({ files: [fichier] }); noterSauvegarde(); toast("Sauvegarde faite"); return; }
+    catch (e) { if (e.name === "AbortError") return; }
   }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(fichier);
   a.download = nom;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  noterSauvegarde();
 });
 
 $("btnImport").addEventListener("click", () => $("fichierImport").click());
@@ -635,14 +684,24 @@ $("fichierImport").addEventListener("change", (e) => {
       const liste = Array.isArray(donnees) ? donnees : donnees && donnees.titres;
       if (!Array.isArray(liste)) throw new Error("format");
       const propres = nettoyer(liste);
-      if (confirm(`Remplacer ta liste actuelle (${mangas.length}) par la sauvegarde (${propres.length} titres) ?`)) {
+      if (confirm(`Remplacer ta liste actuelle (${mangas.length}) par la sauvegarde (${propres.length} titres) ?\n\nTa liste actuelle est gardée de côté : tu pourras revenir en arrière depuis l'onglet Plus.`)) {
+        // Filet de sécurité : on garde la liste d'avant, au cas où tu te serais trompé de fichier
+        if (mangas.length) {
+          try { localStorage.setItem(CLE_AVANT, JSON.stringify({ titres: mangas, historique, quand: Date.now() })); } catch (err) {}
+        }
         mangas = propres;
         sauver();
         if (!Array.isArray(donnees) && donnees.historique) {
           historique = nettoyerHisto(donnees.historique);
           try { localStorage.setItem(CLE_HISTO, JSON.stringify(historique)); } catch (e) {}
         }
+        if (!Array.isArray(donnees) && THEMES.some((t) => t.id === donnees.theme)) {
+          appliquerTheme(donnees.theme);
+          try { localStorage.setItem(CLE_THEME, donnees.theme); } catch (e) {}
+        }
+        majAnnulerImport();
         afficherListe();
+        toast(`${propres.length} titres restaurés`);
       }
     } catch (err) {
       alert("Ce fichier n'est pas une sauvegarde valide.");
@@ -650,6 +709,28 @@ $("fichierImport").addEventListener("change", (e) => {
     e.target.value = "";
   };
   lecteur.readAsText(f);
+});
+
+// Annuler la dernière restauration : on remet la liste d'avant
+function majAnnulerImport() {
+  let existe = false;
+  try { existe = !!localStorage.getItem(CLE_AVANT); } catch (e) {}
+  $("btnAnnulerImport").hidden = !existe;
+}
+$("btnAnnulerImport").addEventListener("click", () => {
+  let copie = null;
+  try { copie = JSON.parse(localStorage.getItem(CLE_AVANT) || "null"); } catch (e) {}
+  if (!copie || !Array.isArray(copie.titres)) { try { localStorage.removeItem(CLE_AVANT); } catch (e) {} majAnnulerImport(); return; }
+  const propres = nettoyer(copie.titres);
+  if (!confirm(`Revenir à ta liste d'avant la restauration (${propres.length} titres) ? La liste actuelle (${mangas.length}) sera remplacée.`)) return;
+  mangas = propres;
+  historique = nettoyerHisto(copie.historique);
+  try { localStorage.removeItem(CLE_AVANT); } catch (e) {} // on libère la place avant d'enregistrer
+  sauver();
+  try { localStorage.setItem(CLE_HISTO, JSON.stringify(historique)); } catch (e) {}
+  majAnnulerImport();
+  afficherListe();
+  toast("Liste d'avant remise");
 });
 
 // ---------- Changer l'ordre : appui long puis glisser ----------
@@ -757,7 +838,11 @@ document.addEventListener("mousemove", (e) => {
 document.addEventListener("mouseup", terminer);
 
 // ---------- Démarrage ----------
+majAnnulerImport();
 afficherListe();
+if (donneesAbimees) {
+  alert("Ta liste enregistrée n'a pas pu être lue. Une copie a été mise de côté, rien n'est effacé. Restaure ta dernière sauvegarde (onglet Plus) et préviens-moi pour récupérer la copie.");
+}
 
 // Demande au navigateur de ne pas effacer nos données s'il manque de place (sans effet si refusé)
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
