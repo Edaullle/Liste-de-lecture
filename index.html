@@ -18,9 +18,6 @@
 </head>
 <body data-vue="cesoir">
 
-<!-- La couverture du titre du soir, en grand derrière le haut de l'écran -->
-<div class="h-fond" id="hFond" aria-hidden="true"></div>
-
 <header class="haut">
   <h1>Mes lectures</h1>
   <div class="haut-boutons">
@@ -33,19 +30,15 @@
   </div>
 </header>
 
-<!-- ===== Onglet « Ce soir » ===== -->
+<!-- ===== Onglet « Ce soir » (design Marque-page) ===== -->
 <section class="ce-soir vue-cesoir" id="ceSoir" aria-labelledby="hTitre" hidden>
-  <span class="etiquette">Ce soir</span>
-  <h2 id="hTitre"></h2>
-  <p class="h-info" id="hInfo"></p>
-  <div class="compteur-chap">
-    <button id="hMoins" class="moins" aria-label="Retirer un chapitre">−</button>
-    <div class="h-num"><span>Chapitre lu</span><b id="hNum"></b></div>
-    <button id="hPlus" class="plus">+1 chapitre</button>
-  </div>
-  <div class="h-liens">
-    <a id="hLien" target="_blank" rel="noopener noreferrer" hidden></a>
+  <div class="m-couv"><div class="visuel" id="hCouv"></div></div>
+  <div class="m-texte">
+    <span class="etiquette">Ce soir</span>
+    <h2 id="hTitre"></h2>
+    <p class="h-info" id="hInfo"></p>
     <button id="hModifier" class="lien-btn">Modifier la fiche</button>
+    <div class="h-num"><span>Chapitre</span><b id="hNum"></b></div>
   </div>
 </section>
 
@@ -94,6 +87,15 @@
   <input type="file" id="fichierImport" accept="application/json,.json" hidden>
   <p class="note">Tes données sont enregistrées sur ce téléphone uniquement. Pense à faire une sauvegarde de temps en temps.</p>
 </section>
+
+<!-- ===== Boutons du soir, sous le pouce (au-dessus des onglets) ===== -->
+<div class="barre-action" id="barreAction">
+  <a id="hLien" target="_blank" rel="noopener noreferrer" hidden></a>
+  <div class="compteur-chap">
+    <button id="hMoins" class="moins" aria-label="Retirer un chapitre">−</button>
+    <button id="hPlus" class="plus">+1 chapitre lu</button>
+  </div>
+</div>
 
 <!-- ===== Barre d'onglets en bas ===== -->
 <nav class="barre-onglets" id="barreOnglets" aria-label="Navigation">

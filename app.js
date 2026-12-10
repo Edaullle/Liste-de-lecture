@@ -425,28 +425,29 @@ function afficherCeSoir() {
   $("ceSoirVide").hidden = !!heros;
   if (!heros) {
     zone.dataset.id = "";
-    $("hFond").innerHTML = "";
+    $("hCouv").innerHTML = ""; $("hCouv").dataset.src = "";
     $("ensuiteListe").innerHTML = "";
     $("ensuite").hidden = true;
     return;
   }
   zone.dataset.id = heros.id;
-  // La couverture en grand derrière le haut de l'écran (rien si pas de couverture : un simple halo)
+  // La couverture dans la carte (l'initiale si pas de couverture)
   const couv = couvSure(heros.couverture);
-  const fond = $("hFond");
-  if (fond.dataset.src !== couv) {
-    fond.dataset.src = couv;
-    fond.innerHTML = couv ? `<img src="${esc(couv)}" alt="" referrerpolicy="no-referrer">` : "";
+  const vignette = $("hCouv");
+  vignette.dataset.i = (heros.titre[0] || "?").toUpperCase();
+  if (vignette.dataset.src !== couv || !couv) {
+    vignette.dataset.src = couv;
+    vignette.innerHTML = visuelHTML(heros);
   }
   $("hTitre").textContent = heros.titre;
-  $("hInfo").textContent = [heros.siteNom, heros.statut, quandLu(heros.lu)].filter(Boolean).join(" · ");
+  $("hInfo").textContent = [heros.siteNom, quandLu(heros.lu)].filter(Boolean).join(" · ");
   $("hNum").textContent = heros.chapitre || "–";
   const lien = urlSure(heros.siteUrl);
   const suivant = nombre(heros.chapitre);
   $("hLien").hidden = !lien;
   if (lien) {
     $("hLien").href = lien;
-    $("hLien").textContent = `Lire ${suivant !== null ? "le chapitre " + (Math.floor(suivant) + 1) : "la suite"} ↗`;
+    $("hLien").textContent = `Lire ${suivant !== null ? "le chapitre " + (Math.floor(suivant) + 1) : "la suite"}${heros.siteNom ? " sur " + heros.siteNom : ""} ↗`;
   }
   // Ensuite : les autres titres en cours, qui défilent sur le côté
   const autres = enCours.filter((m) => m !== heros).slice(0, 12);
@@ -454,7 +455,7 @@ function afficherCeSoir() {
   $("ensuiteListe").innerHTML = autres.map((m) => `
     <button class="suivant" data-id="${esc(m.id)}" aria-label="Mettre ${esc(m.titre)} en avant pour ce soir">
       <span class="mini"><span class="visuel" data-i="${esc((m.titre[0] || "?").toUpperCase())}">${visuelHTML(m)}</span></span>
-      <span class="t">${esc(m.titre)}</span>
+      <span class="infos"><span class="t">${esc(m.titre)}</span><span class="q">${esc(quandLu(m.lu))}</span></span>
       <span class="s">Ch. ${esc(m.chapitre || "–")}</span>
     </button>`).join("");
 }
@@ -476,7 +477,7 @@ $("ensuiteListe").addEventListener("click", (e) => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 // Image de couverture qui ne charge pas : l'initiale à la place (Ce soir + Ensuite)
-for (const zone of [$("hFond"), $("ensuite")]) {
+for (const zone of [$("ceSoir"), $("ensuite")]) {
   zone.addEventListener("error", (e) => {
     if (e.target.tagName === "IMG") { const v = e.target.parentNode; v.textContent = v.dataset.i || "?"; }
   }, true);

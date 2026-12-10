@@ -51,6 +51,7 @@
   --voile: rgba(255, 250, 241, .93);
   --ok: #1d6f40; --pause: #87600a; --attente: #2a5a9e; --alire: #5f5448; --termine: #5f5448;
   --vf: #1c6680; --sur-vf: #ffffff; --danger: #a8261b;
+  --titre: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; /* polices déjà sur l'iPhone, rien à télécharger */
 }
 
 /* ===================== Base ===================== */
@@ -62,7 +63,7 @@ button, a, .chap, .compteur-chap { touch-action: manipulation; -webkit-user-sele
 body { margin: 0 auto; color: var(--texte); max-width: 680px; min-height: 100vh;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   padding: env(safe-area-inset-top) 18px calc(110px + env(safe-area-inset-bottom)); }
-body > *:not(.h-fond):not(.barre-onglets):not(.toast):not(dialog) { position: relative; z-index: 1; }
+body > *:not(.barre-onglets):not(.barre-action):not(.toast):not(dialog) { position: relative; z-index: 1; }
 input, select, button, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
@@ -77,69 +78,64 @@ body[data-vue="cesoir"] .vue-cesoir, body[data-vue="biblio"] .vue-biblio,
 body[data-vue="surveiller"] .vue-surveiller, body[data-vue="plus"] .vue-plus { display: block; }
 body[data-vue="cesoir"] .ce-soir { display: flex; }
 
-/* ===================== Couverture en fond (Ce soir) ===================== */
-.h-fond { display: none; position: absolute; z-index: 0; left: 0; right: 0; top: 0;
-  height: calc(440px + env(safe-area-inset-top)); overflow: hidden;
-  background: radial-gradient(circle at 70% 30%, var(--carte2), transparent 70%);
-  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 100%); mask-image: linear-gradient(180deg, #000 45%, transparent 100%); }
-body.a-heros[data-vue="cesoir"] .h-fond { display: block; }
-.h-fond img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; display: block; }
-/* Voile sombre en haut (pour lire le titre de l'appli) et en bas (pour lire le nom du titre) */
-.h-fond::after { content: ""; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 45%, rgba(0,0,0,.35) 100%); }
-[data-theme="papier"] .h-fond::after { background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 28%); }
-
 /* ===================== En-tête ===================== */
 .haut { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; }
-.haut h1 { font-family: var(--titre); font-size: 20px; font-weight: 800; letter-spacing: -0.3px; margin: 0; }
+.haut h1 { font-family: var(--titre); font-size: 22px; font-weight: 800; letter-spacing: -0.3px; margin: 0; }
 .haut-boutons { display: flex; gap: 8px; }
-.rond { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ligne); background: var(--voile); color: var(--texte);
+.rond { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ligne); background: var(--carte); color: var(--texte);
   display: grid; place-items: center; }
-/* Quand la couverture est derrière : texte blanc, boutons sombres translucides */
-body.a-heros[data-vue="cesoir"] .haut h1 { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
-body.a-heros[data-vue="cesoir"] .rond { background: rgba(0,0,0,.38); border-color: transparent; color: #fff;
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 
-/* ===================== Ce soir ===================== */
-.ce-soir { flex-direction: column; gap: 6px; padding-top: 150px; }
-.etiquette { align-self: flex-start; background: var(--accent); color: var(--sur-accent); font-size: 11px; font-weight: 900;
-  letter-spacing: .08em; text-transform: uppercase; padding: 4px 9px; border-radius: 4px; }
-.ce-soir h2 { margin: 2px 0 0; font-size: 32px; line-height: 1.05; font-weight: 900; letter-spacing: -0.8px; overflow-wrap: anywhere;
-  text-shadow: 0 2px 14px rgba(0,0,0,.35); }
-[data-theme="papier"] .ce-soir h2 { text-shadow: none; }
-.h-info { margin: 0; color: var(--discret); font-size: 14px; }
-.compteur-chap { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
-.compteur-chap .moins { flex: none; width: 52px; height: 56px; border-radius: 14px; border: 1px solid var(--ligne); background: var(--carte);
-  color: var(--discret); font-size: 24px; }
-.h-num { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.h-num span { font-size: 11px; font-weight: 700; color: var(--discret); text-transform: uppercase; letter-spacing: .08em; }
-.h-num b { font-family: var(--titre); font-size: 34px; line-height: 1.05; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.compteur-chap .plus { flex: none; height: 56px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--accent); color: var(--sur-accent);
-  font-weight: 800; font-size: 16px; transition: transform .12s; }
-.compteur-chap .plus:active { transform: scale(.96); }
+/* ===================== Ce soir : design « Marque-page » =====================
+   Une carte avec la couverture à gauche, la liste « Ensuite » en dessous,
+   et les boutons − / +1 tout en bas, là où tombe le pouce. */
+.ce-soir { margin-top: 18px; padding: 16px; gap: 16px; border-radius: 18px; background: var(--carte); border: 1px solid var(--ligne); }
+.m-couv { position: relative; flex: none; width: 104px; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; background: var(--carte2); }
+.m-couv .visuel { font-size: 44px; }
+.m-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.etiquette { align-self: flex-start; color: var(--accent); font-size: 11px; font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase; padding-bottom: 2px; border-bottom: 2px solid var(--accent); }
+.ce-soir h2 { margin: 4px 0 0; font-size: 24px; line-height: 1.1; font-weight: 800; overflow-wrap: anywhere; }
+.h-info { margin: 0; color: var(--discret); font-size: 13px; }
+.h-num { margin-top: auto; display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.h-num span { font-size: 12px; color: var(--discret); }
+.h-num b { font-family: var(--titre); font-size: 36px; line-height: 1; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .h-num b.pop { animation: pop .35s ease-out; }
 @keyframes pop { 40% { transform: scale(1.15); } }
-.h-liens { display: flex; flex-wrap: wrap; gap: 0 20px; }
-.h-liens a, .lien-btn { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); font-weight: 700; font-size: 14px;
-  text-decoration: none; background: none; border: 0; padding: 0; }
-.lien-btn { color: var(--discret); font-weight: 600; }
+.lien-btn { align-self: flex-start; min-height: 36px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none;
+  color: var(--discret); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Barre d'action fixée juste au-dessus des onglets */
+.barre-action { display: none; position: fixed; z-index: 4; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom));
+  padding: 8px max(18px, calc((100% - 644px) / 2)) 10px; background: var(--fond); flex-direction: column; gap: 2px; }
+body.a-heros[data-vue="cesoir"] .barre-action { display: flex; }
+body.a-heros[data-vue="cesoir"] { padding-bottom: calc(210px + env(safe-area-inset-bottom)); }
+body[data-vue="cesoir"] .toast { bottom: calc(200px + env(safe-area-inset-bottom)); }
+.barre-action a { align-self: center; min-height: 40px; display: inline-flex; align-items: center; color: var(--accent); font-size: 14px; font-weight: 700;
+  text-decoration: underline; text-underline-offset: 3px; }
+.compteur-chap { display: flex; gap: 10px; }
+.compteur-chap .moins { flex: none; width: 60px; height: 60px; border-radius: 16px; border: 1px solid var(--ligne); background: var(--carte);
+  color: var(--discret); font-size: 26px; }
+.compteur-chap .plus { flex: 1; height: 60px; border-radius: 16px; border: 0; background: var(--accent); color: var(--sur-accent);
+  font-weight: 800; font-size: 18px; transition: transform .12s; }
+.compteur-chap .plus:active { transform: scale(.97); }
 .ce-soir-vide { padding-top: 40px; }
 .ce-soir-vide h2 { font-size: 26px; font-weight: 900; margin: 0 0 8px; }
 .ce-soir-vide p { color: var(--discret); line-height: 1.5; margin: 0; }
 
-/* ===================== Ensuite (défile sur le côté) ===================== */
-.ensuite { margin-top: 18px; }
-.tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+/* ===================== Ensuite : une liste qu'on lit d'un coup d'œil ===================== */
+.ensuite { margin-top: 22px; }
+.tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .tete h2 { margin: 0; font-size: 19px; font-weight: 800; }
 .tete span { font-size: 13px; color: var(--discret); }
-.rail { display: flex; gap: 10px; overflow-x: auto; margin: 0 -18px; padding: 0 18px 4px; scrollbar-width: none; scroll-snap-type: x proximity; }
-.rail::-webkit-scrollbar { display: none; }
-.suivant { flex: none; width: 108px; display: flex; flex-direction: column; gap: 5px; padding: 0; border: 0; background: none; color: var(--texte);
-  text-align: left; scroll-snap-align: start; }
-.suivant .mini { position: relative; width: 108px; height: 144px; border-radius: 8px; overflow: hidden; background: var(--carte2); }
-.suivant .mini .visuel { font-size: 44px; }
-.suivant .t { font-size: 13px; font-weight: 700; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.suivant .s { font-size: 12px; color: var(--discret); }
+.rail { border-top: 1px solid var(--ligne); }
+.suivant { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--ligne);
+  background: none; color: var(--texte); text-align: left; }
+.suivant .mini { position: relative; flex: none; width: 36px; height: 48px; border-radius: 4px; overflow: hidden; background: var(--carte2); }
+.suivant .mini .visuel { font-size: 18px; }
+.suivant .infos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.suivant .t { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.suivant .q { font-size: 12px; color: var(--discret); }
+.suivant .s { flex: none; font-family: var(--titre); font-size: 17px; font-weight: 800; }
 
 /* ===================== Bibliothèque / À surveiller ===================== */
 .biblio { padding-top: 18px; }
@@ -271,4 +267,4 @@ dialog input[type=file] { font-size: 14px; max-width: 100%; }
 .note { color: var(--discret); font-size: 12px; margin-top: 14px; line-height: 1.4; }
 body:not([data-vue="biblio"]) .note.vue-biblio { display: none; }
 
-@media (prefers-reduced-motion: reduce) { .h-num b.pop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .h-num b.pop, .compteur-chap .plus { animation: none; transition: none; } }
