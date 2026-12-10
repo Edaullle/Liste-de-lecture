@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mes lectures</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#101620">
+<meta name="theme-color" content="#16213a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,21 +16,26 @@
 <link rel="stylesheet" href="styles.css">
 <script src="theme.js"></script>
 </head>
-<body>
+<body data-vue="cesoir">
 
-<div class="ciel" aria-hidden="true"><i class="lucioles"></i></div>
+<!-- La couverture du titre du soir, en grand derrière le haut de l'écran -->
+<div class="h-fond" id="hFond" aria-hidden="true"></div>
 
 <header class="haut">
   <h1>Mes lectures</h1>
-  <button class="rond" id="btnThemes" aria-label="Changer de thème">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-3.9-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>
-  </button>
+  <div class="haut-boutons">
+    <button class="rond" id="btnChercher" aria-label="Rechercher un titre">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    </button>
+    <button class="rond" id="btnThemes" aria-label="Changer de thème">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-3.9-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>
+    </button>
+  </div>
 </header>
 
-<!-- Ce soir : le titre que tu es en train de lire, en grand -->
-<section class="ce-soir" id="ceSoir" aria-labelledby="hTitre" hidden>
-  <p class="surtitre">Ce soir</p>
-  <div class="h-couv"><div class="visuel" id="hVisuel"></div></div>
+<!-- ===== Onglet « Ce soir » ===== -->
+<section class="ce-soir vue-cesoir" id="ceSoir" aria-labelledby="hTitre" hidden>
+  <span class="etiquette">Ce soir</span>
   <h2 id="hTitre"></h2>
   <p class="h-info" id="hInfo"></p>
   <div class="compteur-chap">
@@ -44,37 +49,68 @@
   </div>
 </section>
 
-<section class="ensuite" id="ensuite" aria-labelledby="ensuiteTitre" hidden>
-  <h2 id="ensuiteTitre">Ensuite</h2>
-  <div id="ensuiteListe"></div>
+<section class="ce-soir-vide vue-cesoir" id="ceSoirVide" hidden>
+  <h2>Rien en cours pour l'instant</h2>
+  <p>Mets un titre en « en cours » dans ta bibliothèque, ou ajoute-en un avec le bouton <b>+</b> en bas.</p>
 </section>
 
-<section class="bilan" id="bilan" aria-label="Bilan de lecture"></section>
+<section class="ensuite vue-cesoir" id="ensuite" aria-labelledby="ensuiteTitre" hidden>
+  <div class="tete">
+    <h2 id="ensuiteTitre">Ensuite</h2>
+    <span id="semaine"></span>
+  </div>
+  <div class="rail" id="ensuiteListe"></div>
+</section>
 
-<section class="biblio" aria-labelledby="biblioTitre">
+<!-- ===== Onglets « Bibliothèque » et « À surveiller » (même liste, deux espaces) ===== -->
+<section class="biblio vue-biblio vue-surveiller" aria-labelledby="biblioTitre">
   <div class="biblio-tete">
     <h2 id="biblioTitre">Bibliothèque</h2>
     <div class="compteur" id="compteur"></div>
   </div>
-  <div class="onglets" id="onglets" role="tablist"></div>
-  <p class="bandeau-vf" id="bandeauVF" hidden>Les titres repérés mais pas encore traduits. Appuie sur « ↻ » quand tu as vérifié, et sur « Dispo en VF » le jour où il sort en français : il passe dans « Je lis ».</p>
+  <p class="bandeau-vf" id="bandeauVF" hidden>Les titres qui pourraient t'intéresser, dans n'importe quelle langue. Appuie sur « ↻ » quand tu as vérifié où il en est, et sur « Je le commence » le jour où tu te lances : il passe dans ta bibliothèque.</p>
   <label for="recherche" class="cache">Rechercher un titre</label>
   <input type="search" id="recherche" placeholder="Rechercher un titre" autocomplete="off">
   <div class="filtres" id="filtres"></div>
   <main class="liste" id="liste"></main>
+  <p class="note vue-biblio">Pour changer l'ordre, maintiens une couverture appuyée, puis fais-la glisser à sa nouvelle place.</p>
 </section>
 
-<div class="pied">
-  <button id="btnExport">Sauvegarder (export)</button>
-  <button id="btnImport">Restaurer (import)</button>
+<!-- ===== Onglet « Plus » ===== -->
+<section class="plus-vue vue-plus" aria-labelledby="plusTitre">
+  <h2 id="plusTitre" class="grand-titre">Plus</h2>
+  <div class="carte-bloc">
+    <h3>Ton bilan</h3>
+    <div class="bilan" id="bilan" aria-label="Bilan de lecture"></div>
+  </div>
+  <div class="menu">
+    <button id="btnVersSurveiller"><span>À surveiller</span><small id="nbSurveiller"></small></button>
+    <button id="btnThemes2"><span>Thème</span><small id="nomTheme"></small></button>
+    <button id="btnExport"><span>Sauvegarder (export)</span><small>›</small></button>
+    <button id="btnImport"><span>Restaurer (import)</span><small>›</small></button>
+  </div>
   <input type="file" id="fichierImport" accept="application/json,.json" hidden>
-</div>
-<p class="note">Pour changer l'ordre, maintiens une couverture appuyée, puis fais-la glisser à sa nouvelle place.</p>
-<p class="note">Tes données sont enregistrées sur ce téléphone uniquement. Pense à faire une sauvegarde de temps en temps.</p>
+  <p class="note">Tes données sont enregistrées sur ce téléphone uniquement. Pense à faire une sauvegarde de temps en temps.</p>
+</section>
 
-<button class="fab" id="btnAjouter" aria-label="Ajouter un titre">
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-</button>
+<!-- ===== Barre d'onglets en bas ===== -->
+<nav class="barre-onglets" id="barreOnglets" aria-label="Navigation">
+  <button data-vue="cesoir">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Ce soir
+  </button>
+  <button data-vue="biblio">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>Biblio
+  </button>
+  <button class="ajouter" id="btnAjouter" aria-label="Ajouter un titre">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button data-vue="surveiller">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>À surveiller
+  </button>
+  <button data-vue="plus">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Plus
+  </button>
+</nav>
 
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -91,7 +127,12 @@
     <label for="fTitre">Titre *</label>
     <input type="text" id="fTitre" required maxlength="150" autocomplete="off">
 
-    <label class="case"><input type="checkbox" id="fVF"> Pas encore en VF (rangé dans « Attente VF »)</label>
+    <label class="case"><input type="checkbox" id="fVF"> À surveiller (lecture possible, pas encore commencée)</label>
+
+    <div class="surveiller-seul">
+      <label for="fLangue">Langue disponible</label>
+      <select id="fLangue"></select>
+    </div>
 
     <div class="ligne2 lecture-seul">
       <div>

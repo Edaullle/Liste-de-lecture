@@ -7,12 +7,15 @@ const CLE_HISTO = "manhwa-historique-v1"; // chapitres lus par jour, pour le bil
 const STATUTS = ["en cours", "en pause", "en attente de reprise", "à lire", "terminé"];
 const MAX_TITRES = 2000;        // limite de fiches (évite un fichier piégé géant)
 const MAX_COUVERTURE = 700000;  // taille max d'une photo enregistrée (en caractères)
+// Langues proposées pour les titres « À surveiller » ("" = pas précisé)
+const LANGUES = ["", "FR", "EN", "KR", "JP", "CN", "ES", "Autre"];
 
 let mangas = charger();      // la liste complète des titres
 let historique = chargerHisto(); // { "2026-12-05": 7, ... } = chapitres lus ce jour-là
 let filtre = "tous";         // filtre de statut actif
 let recherche = "";          // texte de recherche
-let onglet = "lecture";      // "lecture" (Je lis) ou "vf" (en attente de version française)
+let vue = "cesoir";          // onglet affiché : "cesoir", "biblio", "surveiller" ou "plus"
+let onglet = "lecture";      // espace de la liste : "lecture" (bibliothèque) ou "vf" (À surveiller)
 let editionId = null;        // id du titre en cours de modification (null = ajout)
 let couvertureCourante = ""; // couverture choisie dans le formulaire
 let focusId = null;          // titre mis en avant à la main dans « Ce soir » (sinon : le dernier lu)
@@ -79,6 +82,7 @@ function afficherBilan() {
     `<div class="barres" role="img" aria-label="Chapitres lus par jour cette semaine : ${resume}">` +
     jours.map((d, i) => `<div class="barre${jourLocal(d) === jourLocal(auj) ? " aujourdhui" : ""}"><i></i><span>${lettres[i]}</span></div>`).join("") +
     `</div>`;
+  $("semaine").textContent = `${s} chap. cette semaine`;
   // Hauteurs posées en JS (la sécurité de la page interdit les styles écrits dans le HTML)
   $("bilan").querySelectorAll(".barre i").forEach((barre, i) => { barre.style.height = Math.round((valeurs[i] / max) * 46) + "px"; });
 }
@@ -152,7 +156,8 @@ function nettoyer(liste) {
       couverture: couvSure(m.couverture),
       note: noteSure(m.note),
       commentaire: texte(m.commentaire, 300),
-      vf: m.vf === true, // true = rangé dans l'onglet « Attente VF »
+      vf: m.vf === true, // true = rangé dans l'onglet « À surveiller » (anciennement « Attente VF »)
+      langue: LANGUES.includes(m.langue) ? m.langue : "", // langue dispo, pour « À surveiller »
       verifie: /^\d{4}-\d{2}-\d{2}$/.test(m.verifie) ? m.verifie : "",
       lu: luSur(m.lu), // date (en millisecondes) du dernier chapitre noté, pour « Ce soir »
     });
@@ -177,19 +182,29 @@ function depuis(jour) {
   return `vérifié il y a ${Math.round(jours / 30)} mois`;
 }
 
-function afficherOnglets() {
-  $("onglets").innerHTML =
-    `<button role="tab" aria-selected="${onglet === "lecture"}" data-o="lecture" class="${onglet === "lecture" ? "actif" : ""}">Je lis (${enLecture().length})</button>` +
-    `<button role="tab" aria-selected="${onglet === "vf"}" data-o="vf" class="${onglet === "vf" ? "actif" : ""}">Attente VF (${enAttenteVF().length})</button>`;
+// Affiche l'onglet choisi dans la barre du bas. Le CSS cache les écrans des autres onglets.
+function afficherVue() {
+  onglet = vue === "surveiller" ? "vf" : "lecture";
   const vf = onglet === "vf";
-  document.body.classList.toggle("mode-vf", vf);
-  $("bilan").hidden = vf;
-  $("ceSoir").hidden = vf || !$("ceSoir").dataset.id;
-  $("ensuite").hidden = vf || !$("ensuiteListe").children.length;
+  document.body.dataset.vue = vue;
+  document.querySelectorAll("#barreOnglets button[data-vue]").forEach((b) => {
+    if (b.dataset.vue === vue) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  $("biblioTitre").textContent = vf ? "À surveiller" : "Bibliothèque";
   $("filtres").hidden = vf;
   $("bandeauVF").hidden = !vf;
-  $("recherche").placeholder = vf ? "Rechercher dans l'attente VF" : "Rechercher un titre";
-  $("btnAjouter").setAttribute("aria-label", vf ? "Ajouter un titre en attente de VF" : "Ajouter un titre");
+  $("recherche").placeholder = vf ? "Rechercher dans À surveiller" : "Rechercher un titre";
+  $("btnAjouter").setAttribute("aria-label", vf ? "Ajouter un titre à surveiller" : "Ajouter un titre");
+  $("nbSurveiller").textContent = `${enAttenteVF().length} titre${enAttenteVF().length > 1 ? "s" : ""} ›`;
+  const t = THEMES.find((x) => x.id === document.documentElement.dataset.theme);
+  $("nomTheme").textContent = (t ? t.nom : "") + " ›";
+}
+function changerVue(v) {
+  if (v === vue) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  vue = v;
+  recherche = ""; $("recherche").value = "";
+  afficherListe();
+  window.scrollTo(0, 0);
 }
 
 function afficherFiltres() {
@@ -206,7 +221,7 @@ const ICONE_CRAYON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none
 
 function afficherListe() {
   afficherCeSoir();
-  afficherOnglets();
+  afficherVue();
   afficherFiltres();
   afficherBilan();
   const q = recherche.trim().toLowerCase();
@@ -224,7 +239,7 @@ function afficherListe() {
 
   if (!espace.length) {
     $("liste").innerHTML = vf
-      ? `<div class="vide">Aucun titre en attente.<br>Appuie sur <b>+</b> pour noter un titre repéré qui n'existe pas encore en français.</div>`
+      ? `<div class="vide">Rien à surveiller pour l'instant.<br>Appuie sur <b>+</b> pour noter un titre repéré qui pourrait t'intéresser.</div>`
       : `<div class="vide">Ta liste est vide.<br>Appuie sur le bouton <b>+</b> pour ajouter ton premier manhwa.</div>`;
     return;
   }
@@ -247,17 +262,17 @@ function afficherListe() {
       <article class="carte carte-vf" data-id="${esc(m.id)}">
         <div class="couv">
           <div class="visuel" data-i="${esc(initiale)}">${visuel}</div>
-          <div class="puce vo">● VO</div>
+          <div class="puce langue${m.langue === "FR" ? " fr" : ""}">${esc(m.langue || "?")}</div>
           <button class="edit" data-act="edit" aria-label="Modifier ${esc(m.titre)}">${ICONE_CRAYON}</button>
           <div class="chap">
-            <button class="verif" data-act="verifie" aria-label="J'ai vérifié aujourd'hui : toujours pas en VF">↻ ${esc(depuis(m.verifie))}</button>
+            <button class="verif" data-act="verifie" aria-label="J'ai vérifié aujourd'hui">↻ ${esc(depuis(m.verifie))}</button>
           </div>
         </div>
         <div class="titre">${esc(m.titre)}</div>
         ${m.note !== "" ? `<div class="etoiles">★ ${esc(m.note)}/10</div>` : ""}
         ${m.commentaire ? `<div class="comm">${esc(m.commentaire)}</div>` : ""}
         <div class="site">${site}</div>
-        <button class="dispo" data-act="dispo">Dispo en VF → à lire</button>
+        <button class="dispo" data-act="dispo">Je le commence</button>
       </article>`;
     return `
       <article class="carte" data-id="${esc(m.id)}">
@@ -298,13 +313,13 @@ $("liste").addEventListener("click", (e) => {
 
   if (act === "edit") { ouvrirFormulaire(m); return; }
   if (act === "verifie") {
-    // « J'ai regardé aujourd'hui, toujours pas de VF » : on note la date du jour
+    // « J'ai regardé aujourd'hui où il en est » : on note la date du jour
     m.verifie = jourLocal(new Date());
     sauver(); afficherListe(); return;
   }
   if (act === "dispo") {
-    // Il est sorti en français : il passe dans « Je lis », en « à lire », en haut de la liste
-    if (!confirm(`« ${m.titre} » est sorti en VF ? Il passe dans « Je lis », en « à lire ».`)) return;
+    // Tu te lances : il passe dans la bibliothèque, en « à lire », en haut de la liste
+    if (!confirm(`Commencer « ${m.titre} » ? Il passe dans ta bibliothèque, en « à lire ».`)) return;
     m.vf = false;
     m.statut = "à lire";
     mangas = [m, ...mangas.filter((x) => x !== m)];
@@ -357,32 +372,43 @@ function afficherCeSoir() {
   const enCours = titresEnCours();
   const heros = enCours.find((m) => m.id === focusId) || enCours[0];
   const zone = $("ceSoir");
+  document.body.classList.toggle("a-heros", !!heros);
+  zone.hidden = !heros;
+  $("ceSoirVide").hidden = !!heros;
   if (!heros) {
     zone.dataset.id = "";
+    $("hFond").innerHTML = "";
     $("ensuiteListe").innerHTML = "";
+    $("ensuite").hidden = true;
     return;
   }
   zone.dataset.id = heros.id;
-  const v = $("hVisuel");
-  v.dataset.i = (heros.titre[0] || "?").toUpperCase();
-  v.innerHTML = visuelHTML(heros);
+  // La couverture en grand derrière le haut de l'écran (rien si pas de couverture : un simple halo)
+  const couv = couvSure(heros.couverture);
+  const fond = $("hFond");
+  if (fond.dataset.src !== couv) {
+    fond.dataset.src = couv;
+    fond.innerHTML = couv ? `<img src="${esc(couv)}" alt="" referrerpolicy="no-referrer">` : "";
+  }
   $("hTitre").textContent = heros.titre;
-  $("hInfo").textContent = [heros.siteNom, quandLu(heros.lu)].filter(Boolean).join(" · ");
+  $("hInfo").textContent = [heros.siteNom, heros.statut, quandLu(heros.lu)].filter(Boolean).join(" · ");
   $("hNum").textContent = heros.chapitre || "–";
   const lien = urlSure(heros.siteUrl);
   const suivant = nombre(heros.chapitre);
   $("hLien").hidden = !lien;
   if (lien) {
     $("hLien").href = lien;
-    $("hLien").textContent = `Lire ${suivant !== null ? "le chapitre " + (Math.floor(suivant) + 1) : "la suite"} sur ${heros.siteNom || "le site"} ↗`;
+    $("hLien").textContent = `Lire ${suivant !== null ? "le chapitre " + (Math.floor(suivant) + 1) : "la suite"} ↗`;
   }
-  // Ensuite : les 3 suivants
-  $("ensuiteListe").innerHTML = enCours.filter((m) => m !== heros).slice(0, 3).map((m) => `
-    <div class="suivant" data-id="${esc(m.id)}">
-      <div class="mini"><div class="visuel" data-i="${esc((m.titre[0] || "?").toUpperCase())}">${visuelHTML(m)}</div></div>
-      <div class="infos"><div class="t">${esc(m.titre)}</div><div class="s">Ch. ${esc(m.chapitre || "–")} · ${esc(quandLu(m.lu))}</div></div>
-      <button aria-label="Mettre ${esc(m.titre)} en avant pour ce soir"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button>
-    </div>`).join("");
+  // Ensuite : les autres titres en cours, qui défilent sur le côté
+  const autres = enCours.filter((m) => m !== heros).slice(0, 12);
+  $("ensuite").hidden = !autres.length;
+  $("ensuiteListe").innerHTML = autres.map((m) => `
+    <button class="suivant" data-id="${esc(m.id)}" aria-label="Mettre ${esc(m.titre)} en avant pour ce soir">
+      <span class="mini"><span class="visuel" data-i="${esc((m.titre[0] || "?").toUpperCase())}">${visuelHTML(m)}</span></span>
+      <span class="t">${esc(m.titre)}</span>
+      <span class="s">Ch. ${esc(m.chapitre || "–")}</span>
+    </button>`).join("");
 }
 function heros() { return mangas.find((m) => m.id === $("ceSoir").dataset.id); }
 function animerNumero() {
@@ -394,7 +420,7 @@ $("hMoins").addEventListener("click", () => { const m = heros(); if (m) changerC
 $("hModifier").addEventListener("click", () => { const m = heros(); if (m) ouvrirFormulaire(m); });
 $("ensuiteListe").addEventListener("click", (e) => {
   const ligne = e.target.closest(".suivant");
-  if (!ligne || !e.target.closest("button")) return;
+  if (!ligne) return;
   focusId = ligne.dataset.id;
   afficherListe();
   const m = mangas.find((x) => x.id === focusId);
@@ -402,7 +428,7 @@ $("ensuiteListe").addEventListener("click", (e) => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 // Image de couverture qui ne charge pas : l'initiale à la place (Ce soir + Ensuite)
-for (const zone of [$("ceSoir"), $("ensuite")]) {
+for (const zone of [$("hFond"), $("ensuite")]) {
   zone.addEventListener("error", (e) => {
     if (e.target.tagName === "IMG") { const v = e.target.parentNode; v.textContent = v.dataset.i || "?"; }
   }, true);
@@ -424,7 +450,10 @@ function afficherThemes() {
       <span><b>${esc(t.nom)}</b><small>${esc(t.ligne)}</small></span>
     </button>`).join("");
 }
-$("btnThemes").addEventListener("click", () => { afficherThemes(); $("dlgThemes").showModal(); });
+function ouvrirThemes() { afficherThemes(); $("dlgThemes").showModal(); }
+$("btnThemes").addEventListener("click", ouvrirThemes);
+$("btnThemes2").addEventListener("click", ouvrirThemes);
+$("dlgThemes").addEventListener("close", afficherVue);
 $("btnFermerThemes").addEventListener("click", () => $("dlgThemes").close());
 $("listeThemes").addEventListener("click", (e) => {
   const b = e.target.closest(".choix-theme");
@@ -442,21 +471,25 @@ $("filtres").addEventListener("click", (e) => {
   afficherListe();
 });
 $("recherche").addEventListener("input", (e) => { recherche = e.target.value; afficherListe(); });
-$("onglets").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-o]");
-  if (!b || b.dataset.o === onglet) return;
-  onglet = b.dataset.o;
-  recherche = ""; $("recherche").value = "";
-  afficherListe();
-  window.scrollTo(0, 0);
+// Barre d'onglets en bas
+$("barreOnglets").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-vue]");
+  if (b) changerVue(b.dataset.vue);
 });
+// Loupe en haut : ouvre la bibliothèque et place le curseur dans la recherche
+$("btnChercher").addEventListener("click", () => {
+  if (vue !== "biblio" && vue !== "surveiller") changerVue("biblio");
+  $("recherche").focus();
+});
+$("btnVersSurveiller").addEventListener("click", () => changerVue("surveiller"));
 
 // ---------- Formulaire ----------
 $("fStatut").innerHTML = STATUTS.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+$("fLangue").innerHTML = LANGUES.map((l) => `<option value="${esc(l)}">${l ? esc(l) : "Je ne sais pas"}</option>`).join("");
 $("fNote").innerHTML = `<option value="">Pas de note</option>` +
   Array.from({ length: 11 }, (_, i) => 10 - i).map((n) => `<option value="${n}">${n}/10</option>`).join("");
 
-// Dans l'attente VF, le chapitre et le statut ne servent pas : on les cache
+// Pour un titre « À surveiller », le chapitre et le statut ne servent pas : on les cache (et on montre la langue)
 function majFormVF() { $("form").classList.toggle("form-vf", $("fVF").checked); }
 $("fVF").addEventListener("change", majFormVF);
 
@@ -468,8 +501,8 @@ function majApercu() {
 
 function ouvrirFormulaire(m) {
   editionId = m ? m.id : null;
-  const vf = m ? m.vf : onglet === "vf"; // un ajout depuis l'onglet VF va dans l'attente VF
-  $("dlgTitre").textContent = m ? "Modifier" : (vf ? "Titre en attente de VF" : "Ajouter un titre");
+  const vf = m ? m.vf : vue === "surveiller"; // un ajout depuis « À surveiller » y reste
+  $("dlgTitre").textContent = m ? "Modifier" : (vf ? "Titre à surveiller" : "Ajouter un titre");
   $("fVF").checked = vf;
   majFormVF();
   $("fTitre").value = m ? m.titre : "";
@@ -478,6 +511,7 @@ function ouvrirFormulaire(m) {
   $("fSiteNom").value = m ? m.siteNom : "";
   $("fSiteUrl").value = m ? m.siteUrl : "";
   $("fNote").value = m ? String(m.note) : "";
+  $("fLangue").value = m ? m.langue : "";
   $("fCommentaire").value = m ? m.commentaire : "";
   $("fCouvFichier").value = "";
   couvertureCourante = m ? m.couverture : "";
@@ -535,6 +569,7 @@ $("form").addEventListener("submit", () => {
     note: noteSure($("fNote").value),
     commentaire: texte($("fCommentaire").value, 300),
     vf: $("fVF").checked,
+    langue: LANGUES.includes($("fLangue").value) ? $("fLangue").value : "",
   };
   if (!donnees.titre) return;
   if (editionId) {
@@ -552,7 +587,8 @@ $("form").addEventListener("submit", () => {
     mangas.push({ id: nouvelId(), ...donnees, verifie: donnees.vf ? jourLocal(new Date()) : "", lu: 0 });
   }
   // Si tu as déplacé le titre vers l'autre espace, on affiche cet espace
-  onglet = donnees.vf ? "vf" : "lecture";
+  if (donnees.vf) vue = "surveiller";
+  else if (vue === "surveiller") vue = "biblio";
   // Si un filtre de statut cacherait le titre qu'on vient d'enregistrer, on revient sur « Tous »
   if (!donnees.vf && filtre !== "tous" && filtre !== donnees.statut) filtre = "tous";
   sauver();
