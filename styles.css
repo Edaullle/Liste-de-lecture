@@ -37,6 +37,12 @@
   --texte: #f6ece0; --discret: #bcac9c; --accent: #f0a63c; --sur-accent: #1c1409;
   --voile: rgba(20, 16, 12, .9);
 }
+[data-theme="kyoto"] {
+  --fond-haut: #3b3045; --fond: #19151d;
+  --carte: #28212e; --carte2: #3b3045; --ligne: #50445b;
+  --texte: #f2e9f2; --discret: #c8b9cf; --accent: #dcb4c6; --sur-accent: #2a1b29;
+  --voile: rgba(25, 21, 29, .9);
+}
 [data-theme="papier"] {
   color-scheme: light;
   --fond-haut: #ede3d0; --fond: #f7f2e8;
@@ -210,6 +216,7 @@ body.en-glisse { overscroll-behavior: none; }
   border: 0; border-bottom: 1px solid var(--ligne); background: none; color: var(--texte); font-size: 15px; font-weight: 600; text-align: left; }
 .menu button:last-child { border-bottom: 0; }
 .menu small { color: var(--discret); font-size: 14px; font-weight: 500; }
+.toast button { flex: none; min-height: 36px; padding: 0 4px; border: 0; background: none; color: inherit; font-weight: 900; text-decoration: underline; text-underline-offset: 3px; }
 .rappel { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--accent); color: var(--texte); font-size: 14px; line-height: 1.4; }
 /* Petit point sur l'onglet Plus quand la dernière sauvegarde est trop ancienne */
 .barre-onglets button.a-rappel { position: relative; }
@@ -227,6 +234,7 @@ body.en-glisse { overscroll-behavior: none; }
   box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 
 .toast { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 14px; width: max-content;
   max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 12px; background: var(--texte); color: var(--fond);
   font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
 

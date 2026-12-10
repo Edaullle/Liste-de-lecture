@@ -364,11 +364,12 @@ $("liste").addEventListener("click", (e) => {
   }
   if (act === "dispo") {
     // Tu te lances : il passe dans la bibliothèque, en « à lire », en haut de la liste
-    if (!confirm(`Commencer « ${m.titre} » ? Il passe dans ta bibliothèque, en « à lire ».`)) return;
+    // Plus de question « Es-tu sûr ? » : le bouton Annuler du message suffit à revenir en arrière
+    const avant = photo();
     m.vf = false;
     m.statut = "à lire";
     mangas = [m, ...mangas.filter((x) => x !== m)];
-    sauver(); afficherListe(); return;
+    sauver(); afficherListe(); toast(`${m.titre} est dans ta bibliothèque`, avant); return;
   }
 
   if (act === "plus" || act === "moins") changerChapitre(m, act === "plus" ? 1 : -1);
@@ -382,6 +383,7 @@ function changerChapitre(m, sens) {
     alert("Le chapitre de ce titre n'est pas un nombre : modifie-le avec le crayon.");
     return false;
   }
+  const avant = photo();
   const nouveau = sens > 0 ? base + 1 : Math.max(0, base - 1);
   m.chapitre = String(Math.round(nouveau * 100) / 100);
   // Pour le bilan : + compte un chapitre lu, − annule (en cas d'appui par erreur)
@@ -390,6 +392,7 @@ function changerChapitre(m, sens) {
   if (sens > 0) { m.lu = Date.now(); if (m.id !== focusId) focusId = null; }
   sauver();
   afficherListe();
+  if (nouveau !== base) toast(`${m.titre} : chapitre ${m.chapitre}`, avant);
   return true;
 }
 
@@ -481,12 +484,28 @@ for (const zone of [$("hFond"), $("ensuite")]) {
 
 // ---------- Thèmes ----------
 let minuteurToast = null;
-function toast(msg) {
+let defaire = null; // copie de la liste juste avant la dernière modif (bouton « Annuler »)
+// Petit message en bas de l'écran. Avec une copie « avant », il propose « Annuler » pendant 8 secondes.
+function toast(msg, avant = null) {
   const t = $("toast");
-  t.textContent = msg; t.hidden = false;
+  $("toastTexte").textContent = msg; t.hidden = false;
+  defaire = avant;
+  $("btnDefaire").hidden = !avant;
   clearTimeout(minuteurToast);
-  minuteurToast = setTimeout(() => { t.hidden = true; }, 2200);
+  minuteurToast = setTimeout(() => { t.hidden = true; defaire = null; }, avant ? 8000 : 2200);
 }
+// Photo de la liste et du bilan à un instant donné (pour pouvoir revenir en arrière)
+function photo() { return JSON.stringify({ mangas, historique }); }
+$("btnDefaire").addEventListener("click", () => {
+  if (!defaire) return;
+  const copie = JSON.parse(defaire);
+  mangas = nettoyer(copie.mangas);
+  historique = nettoyerHisto(copie.historique);
+  try { localStorage.setItem(CLE_HISTO, JSON.stringify(historique)); } catch (e) {}
+  sauver();
+  afficherListe();
+  toast("Modification annulée");
+});
 function afficherThemes() {
   const actuel = document.documentElement.dataset.theme;
   $("listeThemes").innerHTML = THEMES.map((t) => `
@@ -617,6 +636,7 @@ $("form").addEventListener("submit", () => {
     langue: LANGUES.includes($("fLangue").value) ? $("fLangue").value : "",
   };
   if (!donnees.titre) return;
+  const avant = photo();
   if (editionId) {
     const m = mangas.find((x) => x.id === editionId);
     // Si tu avances le chapitre à la main (ex : 40 → 45), ça compte dans le bilan.
@@ -638,15 +658,18 @@ $("form").addEventListener("submit", () => {
   if (!donnees.vf && filtre !== "tous" && filtre !== donnees.statut) filtre = "tous";
   sauver();
   afficherListe();
+  toast(editionId ? "Fiche enregistrée" : `${donnees.titre} ajouté`, avant);
 });
 
 $("btnSupprimer").addEventListener("click", () => {
   const m = mangas.find((x) => x.id === editionId);
   if (m && confirm(`Supprimer « ${m.titre} » ?`)) {
+    const avant = photo();
     mangas = mangas.filter((x) => x.id !== editionId);
     sauver();
     $("dlg").close();
     afficherListe();
+    toast(`${m.titre} supprimé`, avant);
   }
 });
 
@@ -815,6 +838,7 @@ function terminer() {
   drag.fantome.remove();
   document.body.classList.remove("en-glisse");
   drag = null;
+  const avant = photo();
   // Nouvel ordre des fiches affichées. Les fiches cachées par un filtre gardent leur place.
   const ordre = [...$("liste").querySelectorAll(".carte")].map((c) => c.dataset.id);
   const affichees = new Set(ordre);
@@ -822,9 +846,11 @@ function terminer() {
   const nouvelle = mangas.slice();
   let k = 0;
   mangas.forEach((m, i) => { if (affichees.has(m.id)) nouvelle[i] = parId.get(ordre[k++]); });
+  const change = nouvelle.some((m, i) => m !== mangas[i]);
   mangas = nouvelle;
   sauver();
   afficherListe();
+  if (change) toast("Ordre changé", avant);
 }
 
 $("liste").addEventListener("touchstart", debutAppui, { passive: true });

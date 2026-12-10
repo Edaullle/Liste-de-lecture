@@ -10,6 +10,7 @@ const THEMES = [
   { id: "sakura",  nom: "Aube sakura",      ligne: "Prune profonde et rose pâle.", barre: "#2e1c2c" },
   { id: "foret",   nom: "Forêt",            ligne: "Vert sapin et or doux.", barre: "#17281e" },
   { id: "etagere", nom: "Vieille étagère",  ligne: "Brun et ambre, comme ta toute première version.", barre: "#2a1f17" },
+  { id: "kyoto",   nom: "Encre de Kyoto",   ligne: "Charbon, prune et vieux rose (repris de la version ChatGPT).", barre: "#28212e" },
   { id: "papier",  nom: "Encre et papier",  ligne: "Thème clair, papier crème et rouge. Pour lire en journée.", barre: "#ede3d0" },
 ];
 
