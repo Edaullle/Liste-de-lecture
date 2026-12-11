@@ -1,64 +1,162 @@
+/* ===================== Police écrite à la main =====================
+   Caveat (licence libre OFL, voir fonts/OFL-Caveat.txt). Le fichier est rangé avec l'appli :
+   pas de téléchargement chez Google, et ça marche hors connexion. */
+@font-face { font-family: "Caveat"; src: url("fonts/caveat.woff2") format("woff2"); font-weight: 500 700; font-display: swap; }
+
 /* ===================== Thèmes =====================
-   Chaque thème ne change que des couleurs (des « variables »).
+   Chaque thème ne change que des couleurs et quelques réglages (des « variables »).
    --fond-haut : couleur du haut de l'écran, qui descend en dégradé vers --fond.
-   --accent : la couleur vive (boutons, chiffres), --sur-accent : le texte posé dessus. */
-:root, [data-theme="nuit"] {
+   --papier : un motif posé sur le fond (carreaux, grain…), « none » = rien.
+   --accent : la couleur vive (boutons), --sur-accent : le texte posé dessus,
+   --accent-txt : la couleur vive quand elle sert de texte (liens, +1). Souvent la même que --accent.
+   --main : la police des petites notes (« lu hier »…). --rayon : l'arrondi des cartes.
+   --c1 à --c6 : les couleurs des couvertures de secours (quand un titre n'a pas d'image). */
+:root {
+  --papier: none; --main: inherit; --taille-main: 1em;
+  --rayon: 18px; --rayon-btn: 16px; --trait: 1px; --ombre: none; --ombre-btn: none;
+  --c1: #e39b32; --c2: #3d5a80; --c3: #8a3b2e; --c4: #5b7553; --c5: #2f2a26; --c6: #7a4f8a;
+  --sur-couv: #fffaf0;
+  --titre: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; /* polices déjà sur l'iPhone */
+}
+
+/* ---------- Famille papier crayon (le thème principal depuis la version 2.0) ---------- */
+:root, [data-theme="papier"] {
+  color-scheme: light;
+  --fond-haut: #ede3d0; --fond: #f3ecdf;
+  --carte: #fffaf1; --carte2: #e9e0d0; --ligne: #d9ccb6;
+  --texte: #1f1a15; --discret: #5f5448; --accent: #b23a24; --accent-txt: #b23a24; --sur-accent: #fff7ee;
+  --voile: rgba(255, 250, 241, .93);
+  --ok: #1d6f40; --pause: #87600a; --attente: #2a5a9e; --alire: #5f5448; --termine: #5f5448;
+  --vf: #1c6680; --sur-vf: #ffffff; --danger: #a8261b;
+  --titre: var(--serif);
+}
+[data-theme="carnet"] {
+  color-scheme: light;
+  --fond-haut: #fcfbf7; --fond: #fcfbf7;
+  --papier: repeating-linear-gradient(0deg, rgba(36, 73, 166, .12) 0 1px, transparent 1px 24px),
+            repeating-linear-gradient(90deg, rgba(36, 73, 166, .07) 0 1px, transparent 1px 24px);
+  --carte: rgba(255, 255, 255, .92); --carte2: #e6eaf5; --ligne: #9fb0da;
+  --texte: #1c2a55; --discret: #41518a; --accent: #2449a6; --accent-txt: #2449a6; --sur-accent: #ffffff;
+  --voile: rgba(252, 251, 247, .94);
+  --ok: #1d6f40; --pause: #87600a; --attente: #2449a6; --alire: #41518a; --termine: #41518a;
+  --vf: #1c6680; --sur-vf: #ffffff; --danger: #b3202f;
+  --main: "Caveat", "Bradley Hand", cursive; --taille-main: 1.32em;
+  --rayon: 18px 10px 16px 12px / 12px 16px 10px 18px; --rayon-btn: 14px 9px 13px 10px / 10px 13px 9px 14px; --trait: 1.5px;
+  --c1: #2f4fa3; --c2: #c0573f; --c3: #3f7a6a; --c4: #8a5aa8; --c5: #4a4f5c; --c6: #b07a1e;
+  --titre: var(--serif);
+}
+[data-theme="graphite"] {
+  color-scheme: light;
+  --fond-haut: #ebeae6; --fond: #ebeae6;
+  --carte: #f8f7f3; --carte2: #dddbd5; --ligne: #b8b6ae;
+  --texte: #222222; --discret: #525252; --accent: #f2c230; --accent-txt: #222222; --sur-accent: #1a1a1a;
+  --voile: rgba(243, 242, 238, .94);
+  --ok: #1d6f40; --pause: #7a5a00; --attente: #2d4f86; --alire: #525252; --termine: #525252;
+  --vf: #2d4f86; --sur-vf: #ffffff; --danger: #a8261b;
+  --main: "Caveat", "Bradley Hand", cursive; --taille-main: 1.32em;
+  --rayon: 255px 12px 225px 14px / 14px 225px 12px 255px; --rayon-btn: 18px 10px 16px 12px / 12px 16px 10px 18px; --trait: 1.6px;
+  --ombre: 3px 3px 0 #c9c7c0; --ombre-btn: 3px 3px 0 #222222; --rayon-bloc: 18px 10px 16px 12px / 12px 16px 10px 18px;
+  --c1: #3b3b3b; --c2: #6d6d6d; --c3: #2a2a2a; --c4: #858585; --c5: #545454; --c6: #4a4a4a;
+  --titre: var(--serif);
+}
+[data-theme="kraft"] {
+  color-scheme: light;
+  --fond-haut: #c9a679; --fond: #cdab7f;
+  --papier: radial-gradient(rgba(80, 50, 20, .10) 1px, transparent 1.4px);
+  --carte: #ead9bb; --carte2: #dcc49e; --ligne: #9d7c54;
+  --texte: #24190f; --discret: #3f2d1b; --accent: #8c1f15; --accent-txt: #8c1f15; --sur-accent: #fbefe0;
+  --voile: rgba(234, 217, 187, .95);
+  --ok: #1f5a33; --pause: #5e4300; --attente: #22406e; --alire: #3f2d1b; --termine: #3f2d1b;
+  --vf: #22406e; --sur-vf: #ffffff; --danger: #8c1f15;
+  --rayon: 6px; --rayon-btn: 10px; --ombre: 0 2px 0 #9d7c54;
+  --c1: #8c1f15; --c2: #2f4a3a; --c3: #3c3550; --c4: #7a4f14; --c5: #24190f; --c6: #5a3a2a;
+  --titre: var(--serif);
+}
+[data-theme="nuitpapier"] {
+  color-scheme: dark;
+  --fond-haut: #1c1a17; --fond: #1c1a17;
+  --carte: #28241f; --carte2: #37322b; --ligne: #3e3831;
+  --texte: #f1e8d8; --discret: #b9ad97; --accent: #e2735c; --accent-txt: #ec9a86; --sur-accent: #1e120e;
+  --voile: rgba(28, 26, 23, .93);
+  --ok: #8fd4a6; --pause: #f0c86b; --attente: #9cc0f0; --alire: #cdbfa6; --termine: #a89d8a;
+  --vf: #7dc8e0; --sur-vf: #0d1a20; --danger: #ff9c8c;
+  --c1: #c9822a; --c2: #3d5a80; --c3: #8a3b2e; --c4: #5b7553; --c5: #57504a; --c6: #6e4f80;
+  --titre: var(--serif);
+}
+
+/* ---------- Autres thèmes (les anciens thèmes sombres) ---------- */
+[data-theme="nuit"] {
   color-scheme: dark;
   --fond-haut: #16213a; --fond: #0d1420;
   --carte: #1a2538; --carte2: #26344b; --ligne: #2a3850;
-  --texte: #ffffff; --discret: #a9b5c7; --accent: #2fe38c; --sur-accent: #04140b;
+  --texte: #ffffff; --discret: #a9b5c7; --accent: #2fe38c; --accent-txt: #2fe38c; --sur-accent: #04140b;
   --voile: rgba(13, 20, 32, .9);
   --ok: #7ee2a8; --pause: #fbd06b; --attente: #8cc2ff; --alire: #d4c7b6; --termine: #b3b3b3;
   --vf: #7dd3fc; --sur-vf: #0b1a22; --danger: #ff9c9c;
   --titre: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
 }
 [data-theme="neon"] {
+  color-scheme: dark;
   --fond-haut: #1a1430; --fond: #0b0a12;
   --carte: #18152a; --carte2: #29243f; --ligne: #332d52;
-  --texte: #f6f2ff; --discret: #b8b0d8; --accent: #ff5c9e; --sur-accent: #22030f;
+  --texte: #f6f2ff; --discret: #b8b0d8; --accent: #ff5c9e; --accent-txt: #ff5c9e; --sur-accent: #22030f;
   --voile: rgba(11, 10, 18, .9);
-  --ok: #6ff2c4; --pause: #ffd86b; --attente: #7fd8ff; --alire: #d9cff7; --vf: #6ff2ff;
+  --ok: #6ff2c4; --pause: #ffd86b; --attente: #7fd8ff; --alire: #d9cff7; --termine: #b3b3b3;
+  --vf: #6ff2ff; --sur-vf: #0b1a22; --danger: #ff9c9c;
+  --titre: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
 }
 [data-theme="sakura"] {
+  color-scheme: dark;
   --fond-haut: #2e1c2c; --fond: #161015;
   --carte: #251a24; --carte2: #3a2a38; --ligne: #4a3547;
-  --texte: #fdf0f5; --discret: #d4bcc8; --accent: #f7a8c4; --sur-accent: #2a0f1b;
+  --texte: #fdf0f5; --discret: #d4bcc8; --accent: #f7a8c4; --accent-txt: #f7a8c4; --sur-accent: #2a0f1b;
   --voile: rgba(22, 16, 21, .9);
+  --ok: #7ee2a8; --pause: #fbd06b; --attente: #8cc2ff; --alire: #d4c7b6; --termine: #b3b3b3;
+  --vf: #7dd3fc; --sur-vf: #0b1a22; --danger: #ff9c9c;
+  --titre: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
 }
 [data-theme="foret"] {
+  color-scheme: dark;
   --fond-haut: #17281e; --fond: #0c140f;
   --carte: #16231a; --carte2: #243629; --ligne: #304636;
-  --texte: #eef6ea; --discret: #b0c4b1; --accent: #e8c95e; --sur-accent: #1b1704;
+  --texte: #eef6ea; --discret: #b0c4b1; --accent: #e8c95e; --accent-txt: #e8c95e; --sur-accent: #1b1704;
   --voile: rgba(12, 20, 15, .9);
+  --ok: #7ee2a8; --pause: #fbd06b; --attente: #8cc2ff; --alire: #d4c7b6; --termine: #b3b3b3;
+  --vf: #7dd3fc; --sur-vf: #0b1a22; --danger: #ff9c9c;
+  --titre: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
 }
 [data-theme="etagere"] {
+  color-scheme: dark;
   --fond-haut: #2a1f17; --fond: #14100c;
   --carte: #221b15; --carte2: #3a2f26; --ligne: #4a3d31;
-  --texte: #f6ece0; --discret: #bcac9c; --accent: #f0a63c; --sur-accent: #1c1409;
+  --texte: #f6ece0; --discret: #bcac9c; --accent: #f0a63c; --accent-txt: #f0a63c; --sur-accent: #1c1409;
   --voile: rgba(20, 16, 12, .9);
+  --ok: #7ee2a8; --pause: #fbd06b; --attente: #8cc2ff; --alire: #d4c7b6; --termine: #b3b3b3;
+  --vf: #7dd3fc; --sur-vf: #0b1a22; --danger: #ff9c9c;
+  --titre: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
 }
 [data-theme="kyoto"] {
+  color-scheme: dark;
   --fond-haut: #3b3045; --fond: #19151d;
   --carte: #28212e; --carte2: #3b3045; --ligne: #50445b;
-  --texte: #f2e9f2; --discret: #c8b9cf; --accent: #dcb4c6; --sur-accent: #2a1b29;
+  --texte: #f2e9f2; --discret: #c8b9cf; --accent: #dcb4c6; --accent-txt: #dcb4c6; --sur-accent: #2a1b29;
   --voile: rgba(25, 21, 29, .9);
-}
-[data-theme="papier"] {
-  color-scheme: light;
-  --fond-haut: #ede3d0; --fond: #f7f2e8;
-  --carte: #fffaf1; --carte2: #e9e0d0; --ligne: #d9ccb6;
-  --texte: #1f1a15; --discret: #5f5448; --accent: #b23a24; --sur-accent: #fff7ee;
-  --voile: rgba(255, 250, 241, .93);
-  --ok: #1d6f40; --pause: #87600a; --attente: #2a5a9e; --alire: #5f5448; --termine: #5f5448;
-  --vf: #1c6680; --sur-vf: #ffffff; --danger: #a8261b;
-  --titre: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; /* polices déjà sur l'iPhone, rien à télécharger */
+  --ok: #7ee2a8; --pause: #fbd06b; --attente: #8cc2ff; --alire: #d4c7b6; --termine: #b3b3b3;
+  --vf: #7dd3fc; --sur-vf: #0b1a22; --danger: #ff9c9c;
+  --titre: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
 }
 
 /* ===================== Base ===================== */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* Pas de zoom quand on tape vite deux fois (ex. +1 +1 +1) : le navigateur ne garde que le zoom à deux doigts */
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%;
-  background: linear-gradient(180deg, var(--fond-haut) 0, var(--fond) 640px) no-repeat, var(--fond); min-height: 100%; }
+  background-color: var(--fond); background-image: var(--papier), linear-gradient(180deg, var(--fond-haut) 0, var(--fond) 640px);
+  background-repeat: repeat, no-repeat; background-size: var(--papier-taille, auto), auto; min-height: 100%; }
+[data-theme="kraft"] { --papier-taille: 7px 7px; }
+/* Carnet : la marge rouge du cahier, tout à gauche */
+html[data-theme="carnet"] body::before { content: ""; position: fixed; top: 0; bottom: 0; left: max(8px, calc(50% - 332px)); width: 2px;
+  background: rgba(195, 40, 58, .45); pointer-events: none; }
 button, a, .chap, .compteur-chap { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 body { margin: 0 auto; color: var(--texte); max-width: 680px; min-height: 100vh;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -80,25 +178,32 @@ body[data-vue="cesoir"] .ce-soir { display: flex; }
 
 /* ===================== En-tête ===================== */
 .haut { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; }
-.haut h1 { font-family: var(--titre); font-size: 22px; font-weight: 800; letter-spacing: -0.3px; margin: 0; }
+.haut h1 { font-family: var(--titre); font-size: 24px; font-weight: 800; letter-spacing: -0.3px; margin: 0; }
+.date-jour { margin: 2px 0 0; font-family: var(--main); font-size: calc(13px * var(--taille-main)); font-weight: 600; color: var(--discret); }
 .haut-boutons { display: flex; gap: 8px; }
-.rond { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ligne); background: var(--carte); color: var(--texte);
+.rond { width: 44px; height: 44px; border-radius: 50%; border: var(--trait) solid var(--ligne); background: var(--carte); color: var(--texte);
   display: grid; place-items: center; }
 
 /* ===================== Ce soir : design « Marque-page » =====================
    Une carte avec la couverture à gauche, la liste « Ensuite » en dessous,
    et les boutons − / +1 tout en bas, là où tombe le pouce. */
-.ce-soir { margin-top: 18px; padding: 16px; gap: 16px; border-radius: 18px; background: var(--carte); border: 1px solid var(--ligne); }
-.m-couv { position: relative; flex: none; width: 104px; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; background: var(--carte2); }
+.ce-soir { margin-top: 16px; padding: 16px; gap: 16px; border-radius: var(--rayon); background: var(--carte); border: var(--trait) solid var(--ligne); box-shadow: var(--ombre); }
+.m-couv { position: relative; flex: none; width: 104px; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; background: var(--carte2); }
 .m-couv .visuel { font-size: 44px; }
 .m-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.etiquette { align-self: flex-start; color: var(--accent); font-size: 11px; font-weight: 800;
-  letter-spacing: .1em; text-transform: uppercase; padding-bottom: 2px; border-bottom: 2px solid var(--accent); }
+.etiquette { align-self: flex-start; color: var(--accent-txt); font-size: 11px; font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase; padding-bottom: 2px; border-bottom: 2px solid var(--accent-txt); }
+/* Chaque papier a sa façon d'écrire « Ce soir » : à la main, surligné au crayon jaune, ou tamponné */
+[data-theme="carnet"] .etiquette { border: 0; padding: 0; color: #c3283a; font: 700 21px/1 "Caveat", cursive; letter-spacing: 0; text-transform: none; transform: rotate(-3deg); }
+[data-theme="carnet"] .etiquette::after { content: " !"; }
+[data-theme="graphite"] .etiquette { border: 0; padding: 3px 7px; background: #f2c230; color: #1a1a1a; border-radius: 3px 8px 4px 9px; }
+[data-theme="kraft"] .etiquette { border: 2px solid var(--accent); border-radius: 4px; padding: 2px 8px; letter-spacing: .14em; transform: rotate(-4deg); }
+[data-theme="kraft"] .h-num b { color: var(--accent); border: 2.5px solid var(--accent); border-radius: 6px; padding: 2px 8px; transform: rotate(-2deg); font-size: 30px; }
 .ce-soir h2 { margin: 4px 0 0; font-size: 24px; line-height: 1.1; font-weight: 800; overflow-wrap: anywhere; }
 .h-info { margin: 0; color: var(--discret); font-size: 13px; }
 .h-num { margin-top: auto; display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .h-num span { font-size: 12px; color: var(--discret); }
-.h-num b { font-family: var(--titre); font-size: 36px; line-height: 1; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-num b { font-family: var(--titre); font-size: 38px; line-height: 1; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .h-num b.pop { animation: pop .35s ease-out; }
 @keyframes pop { 40% { transform: scale(1.15); } }
 .lien-btn { align-self: flex-start; min-height: 36px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none;
@@ -108,15 +213,20 @@ body[data-vue="cesoir"] .ce-soir { display: flex; }
 .barre-action { display: none; position: fixed; z-index: 4; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom));
   padding: 8px max(18px, calc((100% - 644px) / 2)) 10px; background: var(--fond); flex-direction: column; gap: 2px; }
 body.a-heros[data-vue="cesoir"] .barre-action { display: flex; }
-body.a-heros[data-vue="cesoir"] { padding-bottom: calc(210px + env(safe-area-inset-bottom)); }
-body[data-vue="cesoir"] .toast { bottom: calc(200px + env(safe-area-inset-bottom)); }
-.barre-action a { align-self: center; min-height: 40px; display: inline-flex; align-items: center; color: var(--accent); font-size: 14px; font-weight: 700;
-  text-decoration: underline; text-underline-offset: 3px; }
+body.a-heros[data-vue="cesoir"] { padding-bottom: calc(220px + env(safe-area-inset-bottom)); }
+body.a-heros[data-vue="cesoir"] .toast { bottom: calc(206px + env(safe-area-inset-bottom)); }
+.barre-action { gap: 8px; }
+/* « Lire le chapitre 144 sur Mangadex » : un vrai bouton, plus un petit lien */
+.btn-lire { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px;
+  border-radius: var(--rayon-btn); border: var(--trait) solid var(--ligne); background: var(--carte); color: var(--texte);
+  font-size: 15px; font-weight: 700; text-decoration: none; text-align: center; }
+.btn-lire:active { transform: scale(.98); }
 .compteur-chap { display: flex; gap: 10px; }
-.compteur-chap .moins { flex: none; width: 60px; height: 60px; border-radius: 16px; border: 1px solid var(--ligne); background: var(--carte);
+.compteur-chap .moins { flex: none; width: 60px; height: 58px; border-radius: var(--rayon-btn); border: var(--trait) solid var(--ligne); background: var(--carte);
   color: var(--discret); font-size: 26px; }
-.compteur-chap .plus { flex: 1; height: 60px; border-radius: 16px; border: 0; background: var(--accent); color: var(--sur-accent);
-  font-weight: 800; font-size: 18px; transition: transform .12s; }
+.compteur-chap .plus { flex: 1; height: 58px; border-radius: var(--rayon-btn); border: 0; background: var(--accent); color: var(--sur-accent);
+  font-weight: 800; font-size: 18px; transition: transform .12s; box-shadow: var(--ombre-btn); }
+[data-theme="graphite"] .compteur-chap .plus, [data-theme="graphite"] .fiche-compteur .plus { border: 1.6px solid #222; }
 .compteur-chap .plus:active { transform: scale(.97); }
 .ce-soir-vide { padding-top: 40px; }
 .ce-soir-vide h2 { font-size: 26px; font-weight: 900; margin: 0 0 8px; }
@@ -126,20 +236,34 @@ body[data-vue="cesoir"] .toast { bottom: calc(200px + env(safe-area-inset-bottom
 .ensuite { margin-top: 22px; }
 .tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .tete h2 { margin: 0; font-size: 19px; font-weight: 800; }
-.tete span { font-size: 13px; color: var(--discret); }
+.tete span { font-family: var(--main); font-size: calc(13px * var(--taille-main)); color: var(--discret); }
 .rail { border-top: 1px solid var(--ligne); }
-.suivant { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--ligne);
+.tete h2 { position: relative; }
+/* Petit trait de crayon sous « Ensuite » (familles papier) */
+.tete h2::after { content: ""; position: absolute; left: 0; bottom: -5px; width: 64px; height: 7px; background: none;
+  border-bottom: 2.2px solid var(--accent-txt); border-radius: 0 0 60% 40% / 0 0 100% 70%; opacity: 0; }
+[data-theme="papier"] .tete h2::after, [data-theme="carnet"] .tete h2::after, [data-theme="graphite"] .tete h2::after,
+[data-theme="kraft"] .tete h2::after, [data-theme="nuitpapier"] .tete h2::after { opacity: 1; }
+[data-theme="carnet"] .tete h2::after { border-color: #c3283a; }
+.suivant { min-height: 64px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--ligne); }
+.suivant-corps { flex: 1; min-width: 0; min-height: 62px; display: flex; align-items: center; gap: 12px; padding: 6px 0; border: 0;
   background: none; color: var(--texte); text-align: left; }
-.suivant .mini { position: relative; flex: none; width: 36px; height: 48px; border-radius: 4px; overflow: hidden; background: var(--carte2); }
+/* +1 directement sur la ligne : pas besoin de passer le titre en « Ce soir » d'abord */
+.suivant-plus { flex: none; width: 44px; height: 44px; border-radius: 50%; border: var(--trait) solid var(--ligne); background: transparent;
+  color: var(--accent-txt); font-size: 14px; font-weight: 800; }
+.suivant-plus:active { transform: scale(.94); }
+.suivant .mini { position: relative; flex: none; width: 36px; height: 50px; border-radius: 3px; overflow: hidden; background: var(--carte2); }
 .suivant .mini .visuel { font-size: 18px; }
 .suivant .infos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .suivant .t { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.suivant .q { font-size: 12px; color: var(--discret); }
+.suivant .q { font-family: var(--main); font-size: calc(12px * var(--taille-main)); color: var(--discret); }
 .suivant .s { flex: none; font-family: var(--titre); font-size: 17px; font-weight: 800; }
 
 /* ===================== Bibliothèque / À surveiller ===================== */
 .biblio { padding-top: 18px; }
 .biblio-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.barre-recherche { display: flex; gap: 8px; }
+.barre-recherche input { flex: 1; min-width: 0; }
 .biblio-tete h2, .grand-titre { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: -0.6px; }
 .compteur { color: var(--discret); font-size: 14px; }
 textarea { width: 100%; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--ligne); background: var(--carte); font-size: 16px; resize: vertical; }
@@ -163,7 +287,7 @@ body[data-vue="surveiller"] .liste { margin-top: 16px; }
 .carte.glisse { opacity: .25; }
 .fantome { box-shadow: 0 16px 36px rgba(0,0,0,.65); outline: 2px solid var(--accent); opacity: .96; }
 body.en-glisse { overscroll-behavior: none; }
-.couv { position: relative; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; background: var(--carte2); }
+.couv { position: relative; aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden; background: var(--carte2); }
 .visuel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   font-family: var(--titre); font-size: 64px; font-weight: 900; color: var(--discret); }
 .visuel img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
@@ -177,9 +301,9 @@ body.en-glisse { overscroll-behavior: none; }
 .puce.langue { color: var(--texte); }
 .puce.langue.fr { background: var(--accent); color: var(--sur-accent); }
 .chap .verif { width: 100%; font-size: 13px; font-weight: 700; color: var(--vf); }
-.dispo { min-height: 44px; border-radius: 10px; border: 1px solid var(--accent); background: none; color: var(--accent);
+.dispo { min-height: 44px; border-radius: 10px; border: 1px solid var(--accent-txt); background: none; color: var(--accent-txt);
   font-size: 13px; font-weight: 700; }
-.etoiles { color: var(--accent); font-size: 13px; font-weight: 700; margin-top: -2px; }
+.etoiles { color: var(--accent-txt); font-size: 13px; font-weight: 700; margin-top: -2px; }
 .comm { color: var(--discret); font-size: 13px; font-style: italic; line-height: 1.3; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .edit { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; border: 0; border-radius: 50%;
@@ -187,27 +311,27 @@ body.en-glisse { overscroll-behavior: none; }
 .chap { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: var(--voile);
   display: flex; align-items: center; }
 .chap button { width: 44px; height: 44px; border: 0; background: none; font-size: 22px; color: var(--texte); }
-.chap button[data-act=plus] { color: var(--accent); }
+.chap button[data-act=plus] { color: var(--accent-txt); }
 .chap .num { flex: 1; text-align: center; font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .titre { font-family: var(--titre); font-size: 15px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-.site a { color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: none; }
+.site a { color: var(--accent-txt); font-size: 13px; font-weight: 600; text-decoration: none; }
 .site span { color: var(--discret); font-size: 13px; }
 .vide { grid-column: 1 / -1; text-align: center; color: var(--discret); padding: 48px 16px; line-height: 1.5; }
 
 /* ===================== Plus ===================== */
 .plus-vue { padding-top: 18px; }
-.carte-bloc { margin-top: 14px; padding: 16px; border-radius: 18px; background: var(--carte); }
+.carte-bloc { margin-top: 14px; padding: 16px; border-radius: var(--rayon-bloc, var(--rayon)); background: var(--carte); border: var(--trait) solid var(--ligne); box-shadow: var(--ombre); }
 .carte-bloc h3 { margin: 0 0 12px; font-size: 16px; font-weight: 800; }
 .bilan { display: flex; flex-direction: column; gap: 16px; }
 .chiffres { display: flex; gap: 18px; }
-.chiffres b { display: block; font-family: var(--titre); font-size: 30px; font-weight: 900; line-height: 1; color: var(--accent); }
+.chiffres b { display: block; font-family: var(--titre); font-size: 30px; font-weight: 900; line-height: 1; color: var(--accent-txt); }
 .chiffres span { font-size: 12px; color: var(--discret); }
 .barres { display: flex; align-items: flex-end; justify-content: space-between; height: 70px; }
 .barre { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%; }
 .barre i { display: block; width: 24px; min-height: 3px; border-radius: 4px; background: var(--carte2); }
 .barre.aujourdhui i { background: var(--accent); }
 .barre span { font-size: 10px; color: var(--discret); }
-.menu { margin-top: 14px; border-radius: 16px; background: var(--carte); overflow: hidden; }
+.menu { margin-top: 14px; border-radius: 16px; background: var(--carte); border: var(--trait) solid var(--ligne); overflow: hidden; }
 .menu button { width: 100%; min-height: 50px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
   border: 0; border-bottom: 1px solid var(--ligne); background: none; color: var(--texte); font-size: 15px; font-weight: 600; text-align: left; }
 .menu button:last-child { border-bottom: 0; }
@@ -222,12 +346,13 @@ body.en-glisse { overscroll-behavior: none; }
 .barre-onglets { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0;
   padding: 6px max(8px, calc((100% - 680px) / 2)) calc(6px + env(safe-area-inset-bottom));
   display: flex; align-items: center; justify-content: space-around;
-  background: var(--voile); border-top: 1px solid var(--ligne); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  background: var(--voile); border-top: var(--trait) solid var(--ligne); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .barre-onglets button { flex: 1; min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   border: 0; background: none; color: var(--discret); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .barre-onglets button[aria-current="page"] { color: var(--texte); font-weight: 800; }
-.barre-onglets .ajouter { flex: none; width: 52px; height: 52px; min-height: 0; margin: 0 4px; border-radius: 16px; background: var(--accent); color: var(--sur-accent);
-  box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.barre-onglets .ajouter { flex: none; width: 52px; height: 52px; min-height: 0; margin: 0 4px; border-radius: var(--rayon-btn); background: var(--accent); color: var(--sur-accent);
+  box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+[data-theme="graphite"] .barre-onglets .ajouter { border: 1.6px solid #222; box-shadow: 2px 2px 0 #222; }
 
 .toast { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom));
   display: flex; align-items: center; gap: 14px; width: max-content;
@@ -265,6 +390,144 @@ dialog input[type=file] { font-size: 14px; max-width: 100%; }
 .choix-theme small { display: block; font-size: 13px; color: var(--discret); line-height: 1.3; margin-top: 2px; }
 
 .note { color: var(--discret); font-size: 12px; margin-top: 14px; line-height: 1.4; }
-body:not([data-vue="biblio"]) .note.vue-biblio { display: none; }
+body:not([data-vue="biblio"]) .note.vue-biblio, body:not([data-vue="biblio"]) .segment.vue-biblio { display: none; }
 
-@media (prefers-reduced-motion: reduce) { .h-num b.pop, .compteur-chap .plus { animation: none; transition: none; } }
+/* ===================== Couvertures de secours =====================
+   Quand un titre n'a pas d'image : une couverture dessinée, avec une tranche colorée et le titre écrit dessus
+   (avant, on voyait juste une grosse lettre grise). La couleur dépend du titre, donc elle ne change pas. */
+.secours { position: absolute; inset: 0; display: block; background: var(--c1); color: var(--sur-couv);
+  box-shadow: inset 5px 0 0 rgba(0, 0, 0, .2); text-align: left; }
+.secours.t2 { background: var(--c2); } .secours.t3 { background: var(--c3); } .secours.t4 { background: var(--c4); }
+.secours.t5 { background: var(--c5); } .secours.t6 { background: var(--c6); }
+.secours-titre { position: absolute; left: 12px; right: 8px; top: 12px; font-family: var(--serif); font-size: 14px; font-weight: 800;
+  line-height: 1.1; letter-spacing: -.2px; text-transform: uppercase; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.secours::after { content: ""; position: absolute; left: 13px; right: 9px; bottom: 12px; height: 2px; background: rgba(255, 250, 240, .55); }
+.secours-init { display: none; }
+/* En petit (listes) : seulement les initiales, centrées */
+.mini .secours, .ligne .mini .secours { box-shadow: inset 3px 0 0 rgba(0, 0, 0, .2); }
+.mini .secours-titre { display: none; }
+.mini .secours::after { display: none; }
+.mini .secours-init { display: grid; place-items: center; position: absolute; inset: 0; font-family: var(--serif); font-size: 11px; font-weight: 800; letter-spacing: .02em; }
+.couv .secours-titre { font-size: 18px; left: 14px; top: 14px; }
+
+/* ===================== Petits éléments communs ===================== */
+.segment { display: flex; flex: none; border: var(--trait) solid var(--ligne); border-radius: 12px; overflow: hidden; background: var(--carte); }
+.segment button { min-width: 56px; min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--discret); font-size: 13px; font-weight: 700; }
+.segment button[aria-pressed="true"] { background: var(--texte); color: var(--fond); }
+.segment-large { margin-top: 12px; padding: 3px; gap: 3px; background: var(--carte2); border: 0; }
+.segment-large label { flex: 1; margin: 0; position: relative; }
+.segment-large input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; }
+.segment-large span { display: flex; align-items: center; justify-content: center; min-height: 40px; border-radius: 10px; color: var(--discret);
+  font-size: 15px; font-weight: 700; }
+.segment-large input:checked + span { background: var(--carte); color: var(--texte); font-weight: 800; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+.segment-large input:focus-visible + span { outline: 2px solid var(--accent-txt); outline-offset: 2px; }
+.bloc-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.bloc-tete h3 { margin: 0; }
+.bloc-tete span { font-size: 13px; color: var(--discret); font-weight: 600; }
+.bloc-tete span.bien { color: var(--ok); } .bloc-tete span.retard { color: var(--danger); }
+.petit-titre { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--discret); }
+.deux-boutons { display: flex; gap: 8px; margin-top: 12px; }
+.deux-boutons button { flex: 1; min-height: 46px; border-radius: 12px; border: var(--trait) solid var(--ligne); background: var(--fond); color: var(--texte);
+  font-size: 15px; font-weight: 700; }
+.deux-boutons .primaire { border-color: transparent; background: var(--accent); color: var(--sur-accent); font-weight: 800; box-shadow: var(--ombre-btn); }
+[data-theme="graphite"] .deux-boutons .primaire { border-color: #222; }
+.carte-bloc > .lien-btn { margin-top: 8px; }
+
+/* ===================== Biblio en liste, rangée par statut ===================== */
+.liste.mode-liste { display: block; }
+.groupe { margin-top: 10px; }
+.groupe-tete { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0; border: 0;
+  border-bottom: 2px solid var(--ligne); background: none; color: var(--texte); text-align: left; }
+.groupe-tete[aria-expanded="true"] { border-bottom-color: var(--texte); }
+.groupe-tete b { font-family: var(--titre); font-size: 17px; font-weight: 800; }
+.groupe-tete small { font-size: 14px; color: var(--discret); font-weight: 600; margin-left: 4px; }
+.groupe-tete i { font-style: normal; color: var(--discret); font-size: 13px; }
+.ligne { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--ligne); }
+.ligne-corps { flex: 1; min-width: 0; min-height: 62px; display: flex; align-items: center; gap: 12px; padding: 6px 0; border: 0; background: none;
+  color: var(--texte); text-align: left; }
+.ligne .mini { position: relative; flex: none; width: 34px; height: 46px; border-radius: 3px; overflow: hidden; background: var(--carte2); }
+.ligne .mini .visuel { font-size: 16px; }
+.ligne .infos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ligne .t { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; min-width: 0; }
+.ligne .t span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ligne .sous { font-family: var(--main); font-size: calc(12px * var(--taille-main)); color: var(--discret); }
+.ligne .sous.vieux { color: var(--accent-txt); font-weight: 700; }
+.ligne .fleche { flex: none; color: var(--discret); }
+.badge-langue { flex: none; padding: 1px 5px; border-radius: 4px; background: var(--carte2); color: var(--texte); font-size: 10px; font-weight: 800; }
+.badge-langue.fr { background: var(--vf); color: var(--sur-vf); }
+.verif-btn { flex: none; min-height: 40px; padding: 0 12px; border-radius: 12px; border: var(--trait) solid var(--ligne); background: none;
+  color: var(--discret); font-size: 13px; font-weight: 800; }
+.verif-btn.vieux { border-color: var(--accent-txt); color: var(--accent-txt); }
+.groupe-vide { margin: 10px 0 0; color: var(--discret); font-size: 14px; }
+
+/* ===================== Fenêtres en « feuille » (fiche, ajout) =====================
+   Elles montent du bas de l'écran, comme les fenêtres de l'iPhone. */
+dialog.feuille { width: 100%; max-width: 680px; max-height: 94vh; margin: auto auto 0; border-radius: 22px 22px 0 0;
+  padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); }
+.form-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.form-tete h2 { margin: 0; }
+input.court { width: 140px; }
+.puces-sites { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.puces-sites:empty { display: none; }
+.puces-sites button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: var(--trait) solid var(--ligne); background: none; color: var(--texte);
+  font-size: 14px; font-weight: 700; }
+.puces-sites button[aria-pressed="true"] { background: var(--texte); border-color: var(--texte); color: var(--fond); }
+.plus-details { margin-top: 16px; border: 1px dashed var(--ligne); border-radius: 12px; padding: 0 14px; }
+.plus-details summary { min-height: 48px; display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; list-style: none; }
+.plus-details summary::-webkit-details-marker { display: none; }
+.plus-details summary::after { content: "▸"; margin-left: auto; color: var(--discret); }
+.plus-details[open] summary::after { content: "▾"; }
+.plus-details summary small { font-weight: 500; font-size: 13px; color: var(--discret); }
+.plus-details[open] { padding-bottom: 14px; }
+
+/* Fiche d'un titre */
+.fiche-haut { display: flex; justify-content: space-between; }
+.fiche-haut .lien-btn { color: var(--accent-txt); text-decoration: none; font-size: 15px; font-weight: 700; min-height: 44px; }
+.fiche-id { display: flex; gap: 16px; margin-top: 4px; }
+.fiche-couv { position: relative; flex: none; width: 96px; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; background: var(--carte2); }
+.fiche-couv .visuel { font-size: 40px; }
+.fiche-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.fiche-texte h2 { margin: 0; font-size: 25px; line-height: 1.1; overflow-wrap: anywhere; }
+.fiche-texte .h-info a { color: var(--accent-txt); font-weight: 700; }
+.pastilles { display: flex; flex-wrap: wrap; gap: 6px; }
+.pastilles span { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--ligne); font-size: 12px; font-weight: 800; }
+.pastilles .en-cours { color: var(--ok); } .pastilles .en-pause { color: var(--pause); } .pastilles .en-attente-de-reprise { color: var(--attente); }
+.pastilles .a-lire { color: var(--alire); } .pastilles .termine { color: var(--termine); }
+.fiche-comm { margin: 2px 0 0; font-family: var(--serif); font-style: italic; font-size: 14px; line-height: 1.35; color: var(--discret); overflow-wrap: anywhere; }
+.fiche-compteur { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; }
+.fiche-compteur b { flex: 1; min-width: 0; font-family: var(--titre); font-size: 44px; line-height: 1; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fiche-compteur b.pop { animation: pop .35s ease-out; }
+.fiche-compteur .moins { width: 52px; height: 52px; border-radius: 14px; border: var(--trait) solid var(--ligne); background: var(--fond); color: var(--discret); font-size: 24px; }
+.fiche-compteur .plus { height: 52px; padding: 0 18px; border-radius: 14px; border: 0; background: var(--accent); color: var(--sur-accent); font-size: 16px; font-weight: 800; box-shadow: var(--ombre-btn); }
+#ficheSurveiller .btn-lire { margin-top: 10px; }
+.fiche-histo { margin-top: 20px; }
+.fiche-histo h3 { margin: 0 0 6px; font-size: 19px; }
+.fiche-histo ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ligne); }
+.fiche-histo li { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--ligne); font-size: 15px; }
+.fiche-histo li span { color: var(--discret); }
+.fiche-histo li b { font-family: var(--titre); }
+.fiche-histo .histo-vide { color: var(--discret); font-size: 14px; line-height: 1.4; padding: 10px 0; display: block; }
+.fiche-actions { margin-top: 18px; }
+
+/* ===================== Plus : choix du thème en aperçus ===================== */
+.bloc-theme { margin-top: 20px; }
+.bloc-theme h3 { margin: 0 0 10px; font-size: 19px; font-family: var(--titre); }
+.themes-papier { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tuile { padding: 0; border: 0; background: none; color: var(--texte); text-align: center; font-size: 12px; font-weight: 700; }
+.tuile .apercu-tuile { position: relative; display: block; height: 64px; margin-bottom: 5px; border-radius: 12px; overflow: hidden;
+  background-color: var(--fond); background-image: var(--papier); background-size: var(--papier-taille, auto); border: 2px solid var(--ligne); }
+.tuile .apercu-tuile::before { content: ""; position: absolute; left: 10px; top: 12px; width: 44%; height: 6px; border-radius: 3px; background: var(--texte); opacity: .3; }
+.tuile .apercu-tuile::after { content: ""; position: absolute; left: 10px; bottom: 10px; width: 56%; height: 12px; border-radius: 6px; background: var(--accent); }
+.tuile[aria-pressed="true"] .apercu-tuile { border-color: var(--accent-txt); box-shadow: 0 0 0 2px var(--accent-txt); }
+.tuile-auto { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; border: 2px solid var(--ligne);
+  background: var(--carte); text-align: left; font-size: 15px; }
+.tuile-auto[aria-pressed="true"] { border-color: var(--accent-txt); }
+.tuile-auto .moitie { flex: none; width: 44px; height: 44px; border-radius: 10px; overflow: hidden; display: flex; border: 1px solid var(--ligne); }
+.tuile-auto .moitie i { flex: 1; background: #f3ecdf; } .tuile-auto .moitie i + i { background: #1c1a17; }
+.tuile-auto b { display: block; font-weight: 800; }
+.tuile-auto small { display: block; color: var(--discret); font-size: 13px; font-weight: 500; margin-top: 2px; }
+.nouveautes h3 { margin: 14px 0 6px; font-size: 16px; }
+.nouveautes ul { margin: 0; padding-left: 18px; color: var(--discret); font-size: 14px; line-height: 1.45; }
+.nouveautes li { margin-bottom: 4px; }
+
+@media (prefers-reduced-motion: reduce) { .h-num b.pop, .fiche-compteur b.pop, .compteur-chap .plus { animation: none; transition: none; } }

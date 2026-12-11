@@ -1,5 +1,28 @@
 "use strict";
 
+// ---------- Version de l'appli ----------
+// Affichée dans l'onglet Plus (« Quoi de neuf ? »). Le détail de chaque version est dans JOURNAL.md.
+const VERSION_APPLI = "2.0";
+const NOUVEAUTES = [
+  { v: "2.0", date: "11 décembre 2026", points: [
+    "Le style papier crayon devient le thème principal, avec 5 papiers : Encre et papier, Carnet à carreaux, Graphite, Kraft et tampon, Papier de nuit.",
+    "Thème Automatique : Encre et papier le jour, Papier de nuit de 20 h à 7 h.",
+    "Les titres sans image ont une vraie couverture dessinée, avec le titre écrit dessus.",
+    "Un bouton +1 sur chaque titre de la liste Ensuite.",
+    "Toucher un titre ouvre sa fiche : chapitre, site, note et historique de lecture.",
+    "La Biblio est rangée par statut. La grille de couvertures reste disponible (bouton Couv.).",
+    "Ajout d'un titre plus rapide : tes sites habituels en un toucher, le reste dans « Plus de détails ».",
+    "À surveiller : les séries pas vérifiées depuis longtemps passent en haut.",
+    "Onglet Plus : la sauvegarde en premier, le choix du thème en aperçus.",
+  ] },
+  { v: "1.1", date: "10 décembre 2026", points: [
+    "Accueil Marque-page, bouton Annuler après chaque modification, copie de secours des données, thème Encre de Kyoto.",
+  ] },
+  { v: "1.0", date: "10 décembre 2026", points: [
+    "Design Vitrine, barre d'onglets, bilan de la semaine, À surveiller.",
+  ] },
+];
+
 // ---------- Données ----------
 // Tout est stocké dans le navigateur du téléphone (localStorage), sous cette clé.
 const CLE = "manhwa-tracker-v1";
@@ -10,6 +33,7 @@ const CLE_DERNIERE = "lectures-derniere-sauvegarde"; // date du dernier export (
 const STATUTS = ["en cours", "en pause", "en attente de reprise", "à lire", "terminé"];
 const MAX_TITRES = 2000;        // limite de fiches (évite un fichier piégé géant)
 const MAX_COUVERTURE = 700000;  // taille max d'une photo enregistrée (en caractères)
+const MAX_HIST = 60;            // lignes d'historique gardées par titre (la fiche)
 // Langues proposées pour les titres « À surveiller » ("" = pas précisé)
 const LANGUES = ["", "FR", "EN", "KR", "JP", "CN", "ES", "Autre"];
 
@@ -23,6 +47,12 @@ let onglet = "lecture";      // espace de la liste : "lecture" (bibliothèque) o
 let editionId = null;        // id du titre en cours de modification (null = ajout)
 let couvertureCourante = ""; // couverture choisie dans le formulaire
 let focusId = null;          // titre mis en avant à la main dans « Ce soir » (sinon : le dernier lu)
+let ficheId = null;          // titre dont la fiche est ouverte (null = aucune)
+const CLE_MODE = "lectures-mode-biblio"; // "liste" (rangée par statut) ou "couv" (grille de couvertures)
+let modeBiblio = "liste";
+try { if (localStorage.getItem(CLE_MODE) === "couv") modeBiblio = "couv"; } catch (e) {}
+// Groupes de la Biblio repliés (au départ : « terminé », souvent le plus long)
+const groupesFermes = new Set(["terminé"]);
 
 function charger() {
   // Même vérification qu'à l'import : une donnée abîmée ou modifiée ne peut rien casser
@@ -156,6 +186,27 @@ function luSur(v) {
 // Pour la recherche : minuscules et sans accents (« Solo leveling » trouve « Sólo Leveling »)
 function simple(s) { return String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
 function texte(v, max) { return String(v ?? "").slice(0, max).trim(); }
+// Historique d'un titre : au plus MAX_HIST lignes, chacune avec une date valide et deux chapitres courts
+function histSur(h) {
+  if (!Array.isArray(h)) return [];
+  return h.slice(-MAX_HIST)
+    .map((x) => ({ t: luSur(x && x.t), de: texte(x && x.de, 20), a: texte(x && x.a, 20) }))
+    .filter((x) => x.t && x.a);
+}
+// Note un changement de chapitre dans l'historique du titre.
+// Plusieurs +1 le même jour ne font qu'une ligne (« ch. 141 → 143 »).
+function noterHisto(m, de, a) {
+  if (de === a) return;
+  const auj = jourLocal(new Date());
+  const der = m.hist[m.hist.length - 1];
+  if (der && jourLocal(new Date(der.t)) === auj && der.a === de) {
+    der.a = a; der.t = Date.now();
+    if (der.de === der.a) m.hist.pop(); // revenu au point de départ (+1 puis −1) : la ligne disparaît
+  } else {
+    m.hist.push({ t: Date.now(), de, a });
+  }
+  if (m.hist.length > MAX_HIST) m.hist = m.hist.slice(-MAX_HIST);
+}
 function nouvelId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 // Vérifie et nettoie une liste (au chargement et à l'import) : champs bornés, statut valide,
 // liens sûrs, et surtout des identifiants uniques.
@@ -182,6 +233,7 @@ function nettoyer(liste) {
       langue: LANGUES.includes(m.langue) ? m.langue : "", // langue dispo, pour « À surveiller »
       verifie: /^\d{4}-\d{2}-\d{2}$/.test(m.verifie) ? m.verifie : "",
       lu: luSur(m.lu), // date (en millisecondes) du dernier chapitre noté, pour « Ce soir »
+      hist: histSur(m.hist), // historique : [{ t: date, de: "141", a: "143" }, …], pour la fiche
     });
   }
   return propres;
@@ -204,6 +256,13 @@ function depuis(jour) {
   return `vérifié il y a ${Math.round(jours / 30)} mois`;
 }
 
+// Nombre de jours depuis une date "2026-12-05" (Infinity si jamais)
+function joursDepuis(jour) {
+  if (!jour) return Infinity;
+  const [a, mo, j] = jour.split("-").map(Number);
+  return Math.round((new Date().setHours(0, 0, 0, 0) - new Date(a, mo - 1, j)) / 86400000);
+}
+
 // Affiche l'onglet choisi dans la barre du bas. Le CSS cache les écrans des autres onglets.
 function afficherVue() {
   onglet = vue === "surveiller" ? "vf" : "lecture";
@@ -213,13 +272,20 @@ function afficherVue() {
     if (b.dataset.vue === vue) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
   $("biblioTitre").textContent = vf ? "À surveiller" : "Bibliothèque";
-  $("filtres").hidden = vf;
+  const enListe = vf || modeBiblio === "liste";
+  $("filtres").hidden = enListe; // en liste, les groupes par statut remplacent les filtres
+  $("noteOrdre").hidden = enListe; // changer l'ordre ne marche que dans la grille de couvertures
+  document.querySelectorAll("#modeBiblio button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === modeBiblio)));
   $("bandeauVF").hidden = !vf;
   $("recherche").placeholder = vf ? "Rechercher dans À surveiller" : "Rechercher un titre";
   $("btnAjouter").setAttribute("aria-label", vf ? "Ajouter un titre à surveiller" : "Ajouter un titre");
   $("nbSurveiller").textContent = `${enAttenteVF().length} titre${enAttenteVF().length > 1 ? "s" : ""} ›`;
-  const t = THEMES.find((x) => x.id === document.documentElement.dataset.theme);
+  const choix = document.documentElement.dataset.choix;
+  const t = choix === "auto" ? AUTO : THEMES.find((x) => x.id === choix);
   $("nomTheme").textContent = (t ? t.nom : "") + " ›";
+  $("numVersion").textContent = `version ${VERSION_APPLI} ›`;
+  const d = new Date();
+  $("dateJour").textContent = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   afficherRappelSauvegarde();
 }
 
@@ -235,8 +301,9 @@ function joursDepuisSauvegarde() {
 }
 function afficherRappelSauvegarde() {
   const j = joursDepuisSauvegarde();
-  $("infoExport").textContent = j === null ? "jamais ›" : j === 0 ? "aujourd'hui ›" : `il y a ${j} j ›`;
   const enRetard = mangas.length > 0 && (j === null || j > 30);
+  $("infoExport").textContent = j === null ? "jamais faite" : j === 0 ? "faite aujourd'hui" : j === 1 ? "faite hier" : `faite il y a ${j} j`;
+  $("infoExport").className = enRetard ? "retard" : j !== null ? "bien" : "";
   $("ongletPlus").classList.toggle("a-rappel", enRetard);
   $("rappelExport").hidden = !enRetard;
 }
@@ -269,11 +336,15 @@ function afficherListe() {
   afficherVue();
   afficherFiltres();
   afficherBilan();
+  afficherThemesPapier();
+  if (ficheId) afficherFiche();
   const q = simple(recherche.trim());
   const vf = onglet === "vf";
   const espace = vf ? enAttenteVF() : enLecture();
+  const enListe = vf || modeBiblio === "liste";
+  $("liste").classList.toggle("mode-liste", enListe);
   const visibles = espace
-    .filter((m) => vf || filtre === "tous" || m.statut === filtre)
+    .filter((m) => enListe || filtre === "tous" || m.statut === filtre)
     .filter((m) => !q || simple(m.titre).includes(q))
     // Les titres « en cours » passent en haut. Le tri est « stable » : à l'intérieur
     // de chaque groupe, ton ordre à toi (celui du glisser) est conservé.
@@ -292,39 +363,20 @@ function afficherListe() {
     $("liste").innerHTML = `<div class="vide">Aucun résultat.</div>`;
     return;
   }
+  if (vf) { $("liste").innerHTML = listeSurveiller(visibles); return; }
+  if (enListe) { $("liste").innerHTML = listeParStatut(visibles, !!q); return; }
 
   $("liste").innerHTML = visibles.map((m) => {
-    const initiale = (m.titre[0] || "?").toUpperCase();
-    const couv = couvSure(m.couverture);
-    const visuel = couv
-      ? `<img src="${esc(couv)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
-      : esc(initiale);
     const lien = urlSure(m.siteUrl);
     const site = lien
       ? `<a href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${esc(m.siteNom || "Ouvrir le site")} ↗</a>`
       : (m.siteNom ? `<span>${esc(m.siteNom)}</span>` : "");
-    if (m.vf) return `
-      <article class="carte carte-vf" data-id="${esc(m.id)}">
-        <div class="couv">
-          <div class="visuel" data-i="${esc(initiale)}">${visuel}</div>
-          <div class="puce langue${m.langue === "FR" ? " fr" : ""}">${esc(m.langue || "?")}</div>
-          <button class="edit" data-act="edit" aria-label="Modifier ${esc(m.titre)}">${ICONE_CRAYON}</button>
-          <div class="chap">
-            <button class="verif" data-act="verifie" aria-label="J'ai vérifié aujourd'hui">↻ ${esc(depuis(m.verifie))}</button>
-          </div>
-        </div>
-        <div class="titre">${esc(m.titre)}</div>
-        ${m.note !== "" ? `<div class="etoiles">★ ${esc(m.note)}/10</div>` : ""}
-        ${m.commentaire ? `<div class="comm">${esc(m.commentaire)}</div>` : ""}
-        <div class="site">${site}</div>
-        <button class="dispo" data-act="dispo">Je le commence</button>
-      </article>`;
     return `
       <article class="carte" data-id="${esc(m.id)}">
         <div class="couv">
-          <div class="visuel" data-i="${esc(initiale)}">${visuel}</div>
+          <div class="visuel" data-t="${esc(m.titre)}">${visuelHTML(m)}</div>
           <div class="puce ${classeStatut(m.statut)}">● ${esc(courtStatut(m.statut))}</div>
-          <button class="edit" data-act="edit" aria-label="Modifier ${esc(m.titre)}">${ICONE_CRAYON}</button>
+          <button class="edit" data-act="fiche" aria-label="Fiche de ${esc(m.titre)}">${ICONE_CRAYON}</button>
           <div class="chap">
             <button data-act="moins" aria-label="Chapitre précédent">−</button>
             <span class="num">Ch. ${m.chapitre ? esc(m.chapitre) : "–"}</span>
@@ -339,40 +391,99 @@ function afficherListe() {
   }).join("");
 }
 
-// Si une image de couverture ne charge pas, on affiche l'initiale à la place
-$("liste").addEventListener("error", (e) => {
-  if (e.target.tagName === "IMG") {
-    const v = e.target.parentNode;
-    v.textContent = v.dataset.i || "?";
-  }
-}, true);
+const FLECHE = `<svg class="fleche" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+// Une ligne de liste : petite couverture, titre, une ligne d'info, et un bouton à droite si besoin
+function ligneHTML(m, titreEnPlus, sous, sousVieux, boutonDroite) {
+  return `<div class="ligne" data-id="${esc(m.id)}">
+      <button class="ligne-corps" data-act="fiche" aria-label="Fiche de ${esc(m.titre)}">
+        <span class="mini"><span class="visuel" data-t="${esc(m.titre)}">${visuelHTML(m)}</span></span>
+        <span class="infos"><span class="t"><span>${esc(m.titre)}</span>${titreEnPlus}</span><span class="sous${sousVieux ? " vieux" : ""}">${esc(sous)}</span></span>
+        ${boutonDroite ? "" : FLECHE}
+      </button>${boutonDroite}
+    </div>`;
+}
+// Biblio en liste : un groupe par statut, dans l'ordre où on s'en sert le plus
+const ORDRE_GROUPES = ["en cours", "en attente de reprise", "en pause", "à lire", "terminé"];
+function listeParStatut(visibles, recherche) {
+  return ORDRE_GROUPES.map((statut) => {
+    const titres = visibles.filter((m) => m.statut === statut);
+    if (!titres.length) return "";
+    const ouvert = recherche || !groupesFermes.has(statut); // pendant une recherche, tout est ouvert
+    const nom = statut.charAt(0).toUpperCase() + statut.slice(1);
+    const lignes = ouvert ? titres.map((m) => {
+      const morceaux = [m.chapitre ? `Ch. ${m.chapitre}` : "", m.siteNom];
+      // Pour les séries arrêtées, on rappelle depuis quand
+      if (statut !== "en cours" && statut !== "à lire" && m.lu) morceaux.push(quandLu(m.lu));
+      return ligneHTML(m, "", morceaux.filter(Boolean).join(" · ") || "pas de chapitre noté", false, "");
+    }).join("") : "";
+    return `<section class="groupe">
+      <button class="groupe-tete" data-groupe="${esc(statut)}" aria-expanded="${ouvert}">
+        <span><b>${esc(nom)}</b><small>· ${titres.length}</small></span><i aria-hidden="true">${ouvert ? "▾" : "▸"}</i>
+      </button>${lignes}</section>`;
+  }).join("");
+}
+// À surveiller : les séries pas vérifiées depuis plus de 30 jours (ou jamais) en haut, les plus oubliées d'abord
+function listeSurveiller(visibles) {
+  const tries = visibles.slice().sort((a, b) => joursDepuis(b.verifie) - joursDepuis(a.verifie));
+  const vieux = tries.filter((m) => joursDepuis(m.verifie) > 30);
+  const recents = tries.filter((m) => joursDepuis(m.verifie) <= 30);
+  const ligne = (m, old) => ligneHTML(m,
+    `<span class="badge-langue${m.langue === "FR" ? " fr" : ""}">${esc(m.langue || "?")}</span>`,
+    old && m.verifie ? `pas vérifié depuis ${depuis(m.verifie).replace("vérifié il y a ", "")}` : depuis(m.verifie), old,
+    `<button class="verif-btn${old ? " vieux" : ""}" data-act="verifie" aria-label="J'ai vérifié ${esc(m.titre)} aujourd'hui">↻ Vérifié</button>`);
+  const groupe = (nom, liste, old) => `<section class="groupe">
+      <div class="groupe-tete" role="heading" aria-level="3"><span><b>${nom}</b><small>· ${liste.length}</small></span></div>
+      ${liste.length ? liste.map((m) => ligne(m, old)).join("") : `<p class="groupe-vide">Rien ici pour l'instant.</p>`}
+    </section>`;
+  return groupe("À revérifier", vieux, true) + groupe("Vérifiés récemment", recents, false);
+}
+
+// Si une image de couverture ne charge pas, on affiche la couverture dessinée à la place
+$("liste").addEventListener("error", surImageCassee, true);
 
 // ---------- Actions sur la liste ----------
 $("liste").addEventListener("click", (e) => {
+  const tete = e.target.closest("button[data-groupe]");
+  if (tete) {
+    // Ouvrir / replier un groupe de la Biblio
+    const g = tete.dataset.groupe;
+    if (groupesFermes.has(g)) groupesFermes.delete(g); else groupesFermes.add(g);
+    afficherListe(); return;
+  }
   const bouton = e.target.closest("button[data-act]");
   if (!bouton) return;
-  const id = bouton.closest(".carte").dataset.id;
+  const id = bouton.closest("[data-id]").dataset.id;
   const m = mangas.find((x) => x.id === id);
   if (!m) return;
   const act = bouton.dataset.act;
 
-  if (act === "edit") { ouvrirFormulaire(m); return; }
-  if (act === "verifie") {
-    // « J'ai regardé aujourd'hui où il en est » : on note la date du jour
-    m.verifie = jourLocal(new Date());
-    sauver(); afficherListe(); return;
-  }
-  if (act === "dispo") {
-    // Tu te lances : il passe dans la bibliothèque, en « à lire », en haut de la liste
-    // Plus de question « Es-tu sûr ? » : le bouton Annuler du message suffit à revenir en arrière
-    const avant = photo();
-    m.vf = false;
-    m.statut = "à lire";
-    mangas = [m, ...mangas.filter((x) => x !== m)];
-    sauver(); afficherListe(); toast(`${m.titre} est dans ta bibliothèque`, avant); return;
-  }
-
+  if (act === "fiche") { ouvrirFiche(m); return; }
+  if (act === "verifie") { marquerVerifie(m); return; }
   if (act === "plus" || act === "moins") changerChapitre(m, act === "plus" ? 1 : -1);
+});
+
+// « J'ai regardé aujourd'hui où il en est » : on note la date du jour
+function marquerVerifie(m) {
+  const avant = photo();
+  m.verifie = jourLocal(new Date());
+  sauver(); afficherListe(); toast(`${m.titre} : vérifié aujourd'hui`, avant);
+}
+// Tu te lances : il passe dans la bibliothèque, en « à lire », en haut de la liste.
+// Pas de question « Es-tu sûr ? » : le bouton Annuler du message suffit à revenir en arrière.
+function commencerLecture(m) {
+  const avant = photo();
+  m.vf = false;
+  m.statut = "à lire";
+  mangas = [m, ...mangas.filter((x) => x !== m)];
+  sauver(); afficherListe(); toast(`${m.titre} est dans ta bibliothèque`, avant);
+}
+
+$("modeBiblio").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-mode]");
+  if (!b) return;
+  modeBiblio = b.dataset.mode;
+  try { localStorage.setItem(CLE_MODE, modeBiblio); } catch (err) {}
+  afficherListe();
 });
 
 // + / − : ne marche que si le chapitre est un nombre (45, 45.5…) ou vide.
@@ -385,7 +496,9 @@ function changerChapitre(m, sens) {
   }
   const avant = photo();
   const nouveau = sens > 0 ? base + 1 : Math.max(0, base - 1);
+  const ancien = m.chapitre;
   m.chapitre = String(Math.round(nouveau * 100) / 100);
+  noterHisto(m, ancien || "0", m.chapitre);
   // Pour le bilan : + compte un chapitre lu, − annule (en cas d'appui par erreur)
   if (nouveau !== base) noterLecture(sens > 0 ? 1 : -1);
   // Le titre que tu viens d'avancer devient celui de « Ce soir »
@@ -408,9 +521,35 @@ function quandLu(ms) {
   if (jours < 60) return `lu il y a ${Math.round(jours / 7)} sem.`;
   return `lu il y a ${Math.round(jours / 30)} mois`;
 }
+// ---------- Couvertures de secours ----------
+// Initiales d'un titre : « Omniscient Reader's Viewpoint » → ORV, « Tower of God » → TG, « Lookism » → LO
+const PETITS_MOTS = new Set(["of", "the", "a", "an", "de", "du", "des", "la", "le", "les", "l", "d", "et", "and"]);
+function initiales(titre) {
+  const mots = simple(titre).split(/[^a-z0-9]+/).filter((x) => x && !PETITS_MOTS.has(x));
+  if (!mots.length) return (titre[0] || "?").toUpperCase();
+  if (mots.length === 1) return mots[0].slice(0, 2).toUpperCase();
+  return mots.slice(0, 3).map((x) => x[0]).join("").toUpperCase();
+}
+// Une des 6 couleurs, toujours la même pour un même titre
+function teinte(titre) {
+  let h = 0;
+  for (const c of String(titre)) h = (h * 31 + c.codePointAt(0)) >>> 0;
+  return 1 + (h % 6);
+}
+// La couverture dessinée : le titre en grand (ou les initiales dans les petites vignettes)
+function secoursHTML(titre) {
+  return `<span class="secours t${teinte(titre)}" aria-hidden="true"><span class="secours-titre">${esc(titre)}</span><span class="secours-init">${esc(initiales(titre))}</span></span>`;
+}
 function visuelHTML(m) {
   const couv = couvSure(m.couverture);
-  return couv ? `<img src="${esc(couv)}" alt="" referrerpolicy="no-referrer">` : esc((m.titre[0] || "?").toUpperCase());
+  return couv ? `<img src="${esc(couv)}" alt="" referrerpolicy="no-referrer">` : secoursHTML(m.titre);
+}
+// Une image qui ne charge pas (lien mort, pas de réseau) : la couverture dessinée à la place.
+// Chaque « .visuel » garde le titre dans data-t pour ça.
+function surImageCassee(e) {
+  if (e.target.tagName !== "IMG") return;
+  const v = e.target.closest(".visuel");
+  if (v) v.innerHTML = secoursHTML(v.dataset.t || "?");
 }
 // Les titres « en cours », le plus récemment lu d'abord (à égalité, ton ordre à toi)
 function titresEnCours() {
@@ -431,10 +570,10 @@ function afficherCeSoir() {
     return;
   }
   zone.dataset.id = heros.id;
-  // La couverture dans la carte (l'initiale si pas de couverture)
+  // La couverture dans la carte (la couverture dessinée si pas d'image)
   const couv = couvSure(heros.couverture);
   const vignette = $("hCouv");
-  vignette.dataset.i = (heros.titre[0] || "?").toUpperCase();
+  vignette.dataset.t = heros.titre;
   if (vignette.dataset.src !== couv || !couv) {
     vignette.dataset.src = couv;
     vignette.innerHTML = visuelHTML(heros);
@@ -449,15 +588,18 @@ function afficherCeSoir() {
     $("hLien").href = lien;
     $("hLien").textContent = `Lire ${suivant !== null ? "le chapitre " + (Math.floor(suivant) + 1) : "la suite"}${heros.siteNom ? " sur " + heros.siteNom : ""} ↗`;
   }
-  // Ensuite : les autres titres en cours, qui défilent sur le côté
+  // Ensuite : les autres titres en cours. Toucher la ligne la met en avant ; le +1 avance directement.
   const autres = enCours.filter((m) => m !== heros).slice(0, 12);
   $("ensuite").hidden = !autres.length;
   $("ensuiteListe").innerHTML = autres.map((m) => `
-    <button class="suivant" data-id="${esc(m.id)}" aria-label="Mettre ${esc(m.titre)} en avant pour ce soir">
-      <span class="mini"><span class="visuel" data-i="${esc((m.titre[0] || "?").toUpperCase())}">${visuelHTML(m)}</span></span>
-      <span class="infos"><span class="t">${esc(m.titre)}</span><span class="q">${esc(quandLu(m.lu))}</span></span>
-      <span class="s">Ch. ${esc(m.chapitre || "–")}</span>
-    </button>`).join("");
+    <div class="suivant" data-id="${esc(m.id)}">
+      <button class="suivant-corps" data-act="choisir" aria-label="Mettre ${esc(m.titre)} en avant pour ce soir">
+        <span class="mini"><span class="visuel" data-t="${esc(m.titre)}">${visuelHTML(m)}</span></span>
+        <span class="infos"><span class="t">${esc(m.titre)}</span><span class="q">${esc(quandLu(m.lu))}</span></span>
+        <span class="s">Ch. ${esc(m.chapitre || "–")}</span>
+      </button>
+      <button class="suivant-plus" data-act="plus" aria-label="+1 chapitre pour ${esc(m.titre)}">+1</button>
+    </div>`).join("");
 }
 function heros() { return mangas.find((m) => m.id === $("ceSoir").dataset.id); }
 function animerNumero() {
@@ -466,22 +608,114 @@ function animerNumero() {
 }
 $("hPlus").addEventListener("click", () => { const m = heros(); if (m && changerChapitre(m, 1)) animerNumero(); });
 $("hMoins").addEventListener("click", () => { const m = heros(); if (m) changerChapitre(m, -1); });
-$("hModifier").addEventListener("click", () => { const m = heros(); if (m) ouvrirFormulaire(m); });
+$("hModifier").addEventListener("click", () => { const m = heros(); if (m) ouvrirFiche(m); });
 $("ensuiteListe").addEventListener("click", (e) => {
-  const ligne = e.target.closest(".suivant");
-  if (!ligne) return;
-  focusId = ligne.dataset.id;
+  const b = e.target.closest("button[data-act]");
+  if (!b) return;
+  const m = mangas.find((x) => x.id === b.closest(".suivant").dataset.id);
+  if (!m) return;
+  if (b.dataset.act === "plus") {
+    // +1 sans changer le titre de « Ce soir »
+    const garde = heros();
+    if (changerChapitre(m, 1) && garde) { focusId = garde.id; afficherListe(); }
+    return;
+  }
+  focusId = m.id;
   afficherListe();
-  const m = mangas.find((x) => x.id === focusId);
-  if (m) toast(`Ce soir : ${m.titre}`);
+  toast(`Ce soir : ${m.titre}`);
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
-// Image de couverture qui ne charge pas : l'initiale à la place (Ce soir + Ensuite)
-for (const zone of [$("ceSoir"), $("ensuite")]) {
-  zone.addEventListener("error", (e) => {
-    if (e.target.tagName === "IMG") { const v = e.target.parentNode; v.textContent = v.dataset.i || "?"; }
-  }, true);
+// Image de couverture qui ne charge pas : la couverture dessinée à la place (Ce soir + Ensuite + fiche)
+for (const zone of [$("ceSoir"), $("ensuite"), $("dlgFiche")]) zone.addEventListener("error", surImageCassee, true);
+
+// ---------- Fiche d'un titre ----------
+// « aujourd'hui », « hier », « lun. 8 déc. », « 19 nov. 2025 »
+function jourCourt(ms) {
+  const d = new Date(ms);
+  const j = jourLocal(d), auj = new Date();
+  if (j === jourLocal(auj)) return "aujourd'hui";
+  const hier = new Date(auj); hier.setDate(auj.getDate() - 1);
+  if (j === jourLocal(hier)) return "hier";
+  const options = d.getFullYear() === auj.getFullYear()
+    ? { weekday: "short", day: "numeric", month: "short" }
+    : { day: "numeric", month: "short", year: "numeric" };
+  return d.toLocaleDateString("fr-FR", options);
 }
+function ficheActuelle() { return mangas.find((x) => x.id === ficheId); }
+function ouvrirFiche(m) {
+  ficheId = m.id;
+  afficherFiche();
+  if (!$("dlgFiche").open) $("dlgFiche").showModal();
+}
+function afficherFiche() {
+  const m = ficheActuelle();
+  if (!m) { if ($("dlgFiche").open) $("dlgFiche").close(); return; }
+  const couv = couvSure(m.couverture);
+  const v = $("ficheCouv");
+  v.dataset.t = m.titre;
+  if (v.dataset.src !== couv || !couv || v.dataset.id !== m.id) { v.dataset.src = couv; v.dataset.id = m.id; v.innerHTML = visuelHTML(m); }
+  $("fTitreFiche").textContent = m.titre;
+  const lien = urlSure(m.siteUrl);
+  $("ficheSite").innerHTML = lien
+    ? `Lu sur <a href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${esc(m.siteNom || "le site")} ↗</a>`
+    : (m.siteNom ? `Lu sur ${esc(m.siteNom)}` : "Pas de site noté");
+  const pastilles = [];
+  if (m.vf) pastilles.push(`<span>${m.langue ? "Dispo en " + esc(m.langue) : "Langue ?"}</span>`);
+  else pastilles.push(`<span class="${classeStatut(m.statut)}">${esc(m.statut.charAt(0).toUpperCase() + m.statut.slice(1))}</span>`);
+  if (m.note !== "") pastilles.push(`<span>★ ${esc(m.note)}/10</span>`);
+  $("fichePastilles").innerHTML = pastilles.join("");
+  $("ficheComm").hidden = !m.commentaire;
+  $("ficheComm").textContent = m.commentaire ? `« ${m.commentaire} »` : "";
+
+  $("ficheChap").hidden = m.vf;
+  $("ficheSurveiller").hidden = !m.vf;
+  $("fichePause").hidden = m.vf;
+  if (m.vf) {
+    $("ficheVerifie").textContent = depuis(m.verifie);
+    $("ficheLienVF").hidden = !lien;
+    if (lien) { $("ficheLienVF").href = lien; $("ficheLienVF").textContent = `Aller voir sur ${m.siteNom || "le site"} ↗`; }
+  } else {
+    $("ficheNum").textContent = m.chapitre || "–";
+    $("ficheQuand").textContent = m.lu ? quandLu(m.lu) : "";
+    const suivant = nombre(m.chapitre);
+    $("ficheLien").hidden = !lien;
+    if (lien) { $("ficheLien").href = lien; $("ficheLien").textContent = `Lire ${suivant !== null ? "le chapitre " + (Math.floor(suivant) + 1) : "la suite"} ↗`; }
+    // « Mettre en pause » pour un titre en cours, « Reprendre » pour les autres
+    $("fichePause").textContent = m.statut === "en cours" ? "Mettre en pause" : "Reprendre (en cours)";
+  }
+  // Historique : le plus récent en haut
+  $("ficheHisto").hidden = m.vf;
+  $("ficheHistoListe").innerHTML = m.hist.length
+    ? m.hist.slice().reverse().map((h) => `<li><span>${esc(jourCourt(h.t))}</span><b>ch. ${esc(h.de)} → ${esc(h.a)}</b></li>`).join("")
+    : `<li><span class="histo-vide">L'historique commence avec la version 2.0 : chaque chapitre que tu notes apparaîtra ici.</span></li>`;
+}
+$("btnFermerFiche").addEventListener("click", () => $("dlgFiche").close());
+$("dlgFiche").addEventListener("close", () => { ficheId = null; });
+$("fichePlus").addEventListener("click", () => {
+  const m = ficheActuelle();
+  if (m && changerChapitre(m, 1)) { const b = $("ficheNum"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
+});
+$("ficheMoins").addEventListener("click", () => { const m = ficheActuelle(); if (m) changerChapitre(m, -1); });
+$("ficheModifier").addEventListener("click", () => {
+  const m = ficheActuelle();
+  if (!m) return;
+  $("dlgFiche").close();
+  ouvrirFormulaire(m);
+});
+$("fichePause").addEventListener("click", () => {
+  const m = ficheActuelle();
+  if (!m) return;
+  const avant = photo();
+  m.statut = m.statut === "en cours" ? "en pause" : "en cours";
+  sauver(); afficherListe(); toast(`${m.titre} : ${m.statut}`, avant);
+});
+$("ficheVerif").addEventListener("click", () => { const m = ficheActuelle(); if (m) marquerVerifie(m); });
+$("ficheCommencer").addEventListener("click", () => {
+  const m = ficheActuelle();
+  if (!m) return;
+  $("dlgFiche").close();
+  commencerLecture(m);
+});
 
 // ---------- Thèmes ----------
 let minuteurToast = null;
@@ -507,12 +741,40 @@ $("btnDefaire").addEventListener("click", () => {
   afficherListe();
   toast("Modification annulée");
 });
+// Change de thème et garde le choix ("auto" ou un id de thème)
+function choisirTheme(choix) {
+  choix = appliquerTheme(choix);
+  try { localStorage.setItem(CLE_THEME, choix); } catch (err) {}
+  afficherThemes();
+  afficherThemesPapier();
+  afficherVue();
+  return choix;
+}
+// La fenêtre « Tous les thèmes » : la famille papier, puis les anciens thèmes sombres
 function afficherThemes() {
-  const actuel = document.documentElement.dataset.theme;
-  $("listeThemes").innerHTML = THEMES.map((t) => `
-    <button class="choix-theme" data-theme="${esc(t.id)}" aria-pressed="${t.id === actuel}">
+  const choix = document.documentElement.dataset.choix;
+  const bouton = (t) => `
+    <button class="choix-theme" data-theme="${esc(t.id)}" data-choix="${esc(t.id)}" aria-pressed="${t.id === choix}">
       <span class="apercu-theme" aria-hidden="true"></span>
       <span><b>${esc(t.nom)}</b><small>${esc(t.ligne)}</small></span>
+    </button>`;
+  $("listeThemes").innerHTML =
+    `<button class="choix-theme" data-theme="papier" data-choix="auto" aria-pressed="${choix === "auto"}">
+      <span class="apercu-theme" aria-hidden="true"></span>
+      <span><b>${esc(AUTO.nom)}</b><small>${esc(AUTO.ligne)}</small></span>
+    </button>` + THEMES.map(bouton).join("");
+}
+// Dans l'onglet Plus : « Automatique » + les 5 papiers en petits aperçus
+function afficherThemesPapier() {
+  const choix = document.documentElement.dataset.choix;
+  $("themesPapier").innerHTML =
+    `<button class="tuile tuile-auto" data-choix="auto" aria-pressed="${choix === "auto"}">
+      <span class="moitie" aria-hidden="true"><i></i><i></i></span>
+      <span><b>${esc(AUTO.nom)}</b><small>${esc(AUTO.ligne)}</small></span>
+    </button>` +
+    THEMES.filter((t) => t.famille === "papier").map((t) => `
+    <button class="tuile" data-choix="${esc(t.id)}" aria-pressed="${t.id === choix}">
+      <span class="apercu-tuile" data-theme="${esc(t.id)}" aria-hidden="true"></span>${esc(t.nom)}
     </button>`).join("");
 }
 function ouvrirThemes() { afficherThemes(); $("dlgThemes").showModal(); }
@@ -523,11 +785,28 @@ $("btnFermerThemes").addEventListener("click", () => $("dlgThemes").close());
 $("listeThemes").addEventListener("click", (e) => {
   const b = e.target.closest(".choix-theme");
   if (!b) return;
-  const id = appliquerTheme(b.dataset.theme);
-  try { localStorage.setItem(CLE_THEME, id); } catch (err) {}
-  afficherThemes();
-  $("listeThemes").querySelector(`[data-theme="${id}"]`).focus();
+  const choix = choisirTheme(b.dataset.choix);
+  const actif = $("listeThemes").querySelector(`[data-choix="${choix}"]`);
+  if (actif) actif.focus();
 });
+$("themesPapier").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-choix]");
+  if (b) choisirTheme(b.dataset.choix);
+});
+// Mode Automatique : on revérifie l'heure chaque minute et quand tu reviens dans l'appli
+function majThemeAuto() {
+  if (document.documentElement.dataset.choix === "auto") appliquerTheme("auto");
+}
+setInterval(majThemeAuto, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { majThemeAuto(); afficherVue(); } });
+
+// ---------- Quoi de neuf ? ----------
+$("btnNouveautes").addEventListener("click", () => {
+  $("listeNouveautes").innerHTML = NOUVEAUTES.map((n) =>
+    `<h3>Version ${esc(n.v)} · ${esc(n.date)}</h3><ul>${n.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>`).join("");
+  $("dlgNouveautes").showModal();
+});
+$("btnFermerNouv").addEventListener("click", () => $("dlgNouveautes").close());
 
 $("filtres").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-f]");
@@ -557,6 +836,24 @@ $("fNote").innerHTML = `<option value="">Pas de note</option>` +
 // Pour un titre « À surveiller », le chapitre et le statut ne servent pas : on les cache (et on montre la langue)
 function majFormVF() { $("form").classList.toggle("form-vf", $("fVF").checked); }
 $("fVF").addEventListener("change", majFormVF);
+$("fLecture").addEventListener("change", majFormVF);
+
+// Tes sites habituels, en petits boutons : les plus utilisés d'abord (5 au plus)
+function afficherPucesSites() {
+  const compte = new Map();
+  for (const m of mangas) if (m.siteNom) compte.set(m.siteNom, (compte.get(m.siteNom) || 0) + 1);
+  const sites = [...compte.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([nom]) => nom);
+  const actuel = $("fSiteNom").value.trim();
+  $("pucesSites").innerHTML = sites.map((nom) =>
+    `<button type="button" data-site="${esc(nom)}" aria-pressed="${nom === actuel}">${esc(nom)}</button>`).join("");
+}
+$("pucesSites").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-site]");
+  if (!b) return;
+  $("fSiteNom").value = b.dataset.site;
+  afficherPucesSites();
+});
+$("fSiteNom").addEventListener("input", afficherPucesSites);
 
 function majApercu() {
   const img = $("apercu");
@@ -568,8 +865,11 @@ function ouvrirFormulaire(m) {
   editionId = m ? m.id : null;
   const vf = m ? m.vf : vue === "surveiller"; // un ajout depuis « À surveiller » y reste
   $("dlgTitre").textContent = m ? "Modifier" : (vf ? "Titre à surveiller" : "Ajouter un titre");
-  $("fVF").checked = vf;
+  $(vf ? "fVF" : "fLecture").checked = true;
   majFormVF();
+  $("btnEnregistrer").textContent = m ? "Enregistrer" : "Ajouter";
+  // En modification, les détails sont ouverts (on vient souvent pour la note ou la couverture)
+  $("plusDetails").open = !!m;
   $("fTitre").value = m ? m.titre : "";
   $("fChapitre").value = m ? m.chapitre : "";
   $("fStatut").value = m ? m.statut : STATUTS[0];
@@ -584,7 +884,9 @@ function ouvrirFormulaire(m) {
   $("fCouvUrl").value = couvertureCourante.startsWith("data:") ? "" : couvertureCourante;
   $("btnSupprimer").hidden = !m;
   majApercu();
+  afficherPucesSites();
   $("dlg").showModal();
+  if (!m) $("fTitre").focus();
 }
 
 $("btnAjouter").addEventListener("click", () => ouvrirFormulaire(null));
@@ -644,13 +946,15 @@ $("form").addEventListener("submit", () => {
     // Un nouveau titre ajouté au chapitre 100 ne compte pas : tu ne les as pas lus aujourd'hui.
     const avant = nombre(m.chapitre), apres = nombre(donnees.chapitre);
     if (!m.vf && !donnees.vf && avant !== null && apres !== null && apres > avant && apres - avant <= 200) { noterLecture(Math.round(apres - avant)); donnees.lu = Date.now(); }
+    // Chapitre corrigé à la main : on le note aussi dans l'historique de la fiche
+    if (!donnees.vf && donnees.chapitre && donnees.chapitre !== m.chapitre) noterHisto(m, m.chapitre || "0", donnees.chapitre);
     if (m.vf && !donnees.vf && donnees.statut === "en cours" && !m.chapitre) donnees.statut = "à lire";
     // Passé dans l'attente VF : on considère qu'il vient d'être vérifié (comme un nouvel ajout)
     if (!m.vf && donnees.vf) donnees.verifie = jourLocal(new Date());
     Object.assign(m, donnees);
   } else {
     // Un titre ajouté à l'attente VF est considéré « vérifié aujourd'hui »
-    mangas.push({ id: nouvelId(), ...donnees, verifie: donnees.vf ? jourLocal(new Date()) : "", lu: 0 });
+    mangas.push({ id: nouvelId(), ...donnees, verifie: donnees.vf ? jourLocal(new Date()) : "", lu: 0, hist: [] });
   }
   // Si tu as déplacé le titre vers l'autre espace, on affiche cet espace
   if (donnees.vf) vue = "surveiller";
@@ -678,7 +982,7 @@ $("btnSupprimer").addEventListener("click", () => {
 $("btnExport").addEventListener("click", async () => {
   // La sauvegarde contient les titres ET l'historique du bilan
   // On y met aussi ton thème, pour le retrouver après une restauration sur un autre téléphone
-  const theme = document.documentElement.dataset.theme;
+  const theme = document.documentElement.dataset.choix; // ton choix ("auto" ou un thème)
   const contenu = JSON.stringify({ app: "mes-lectures", version: 2, titres: mangas, historique, theme }, null, 2);
   const nom = "manhwa-sauvegarde-" + jourLocal(new Date()) + ".json"; // date locale (pas UTC)
   const fichier = new File([contenu], nom, { type: "application/json" });
@@ -719,9 +1023,8 @@ $("fichierImport").addEventListener("change", (e) => {
           historique = nettoyerHisto(donnees.historique);
           try { localStorage.setItem(CLE_HISTO, JSON.stringify(historique)); } catch (e) {}
         }
-        if (!Array.isArray(donnees) && THEMES.some((t) => t.id === donnees.theme)) {
-          appliquerTheme(donnees.theme);
-          try { localStorage.setItem(CLE_THEME, donnees.theme); } catch (e) {}
+        if (!Array.isArray(donnees) && (donnees.theme === "auto" || THEMES.some((t) => t.id === donnees.theme))) {
+          choisirTheme(donnees.theme);
         }
         majAnnulerImport();
         afficherListe();
