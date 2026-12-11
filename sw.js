@@ -1,7 +1,7 @@
 // Service worker : garde les fichiers de l'appli en cache pour qu'elle s'ouvre sans réseau.
 // Si tu modifies l'appli, change le numéro de version ci-dessous pour forcer la mise à jour.
-const VERSION = "manhwa-v15";
-const FICHIERS = ["./", "index.html", "styles.css", "app.js", "theme.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
+const VERSION = "manhwa-v19"; // v19 = version 2.0 de l'appli (papier crayon)
+const FICHIERS = ["./", "index.html", "styles.css", "app.js", "theme.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "fonts/caveat.woff2"];
 
 self.addEventListener("install", (e) => {
   // cache: "reload" = on va chercher les fichiers sur GitHub, pas dans le cache du navigateur.

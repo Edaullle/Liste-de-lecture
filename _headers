@@ -1,0 +1,7 @@
+# En-têtes de sécurité, lus par Cloudflare (Workers / Pages) au moment de l'hébergement.
+# Sur GitHub Pages, ce fichier est ignoré (sans danger).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
