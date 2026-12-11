@@ -106,11 +106,12 @@
   </div>
 
   <div class="menu">
+    <button id="btnCloud"><span>Sauvegarde en ligne</span><small id="etatCloud"></small></button>
     <button id="btnVersSurveiller"><span>À surveiller</span><small id="nbSurveiller"></small></button>
     <button id="btnThemes2"><span>Autres thèmes</span><small id="nomTheme"></small></button>
     <button id="btnNouveautes"><span>Quoi de neuf ?</span><small id="numVersion"></small></button>
   </div>
-  <p class="note">Tes données sont enregistrées sur ce téléphone uniquement. Pense à faire une sauvegarde de temps en temps.</p>
+  <p class="note">Tes données sont enregistrées sur ce téléphone. Avec la sauvegarde en ligne activée, une copie part aussi sur ton espace Vercel. Garde quand même un export de temps en temps.</p>
 </section>
 
 <!-- ===== Boutons du soir, sous le pouce (au-dessus des onglets) ===== -->
@@ -142,6 +143,27 @@
 </nav>
 
 <div class="toast" id="toast" hidden><span id="toastTexte" role="status"></span><button type="button" id="btnDefaire" hidden>Annuler</button></div>
+
+<dialog id="dlgCloud" aria-labelledby="cloudTitre">
+  <h2 id="cloudTitre">Sauvegarde en ligne</h2>
+  <p class="note" id="cloudStatut"></p>
+  <button type="button" id="btnCloudForcer" class="lien-btn" hidden>Remplacer la sauvegarde en ligne par ce téléphone</button>
+
+  <label for="cloudCode">Code secret (le même que dans Vercel)</label>
+  <input type="password" id="cloudCode" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="actions">
+    <button type="button" id="btnCloudCreer">Créer un code</button>
+    <button type="button" id="btnCloudCode" class="primaire">Enregistrer</button>
+  </div>
+
+  <div id="cloudRestaurer" hidden>
+    <label for="cloudVersions">Revenir à une sauvegarde</label>
+    <select id="cloudVersions"></select>
+    <div class="actions"><button type="button" id="btnCloudRestaurer">Restaurer cette version</button></div>
+  </div>
+
+  <div class="actions"><button type="button" id="btnFermerCloud">Fermer</button></div>
+</dialog>
 
 <dialog id="dlgThemes" aria-labelledby="themesTitre">
   <h2 id="themesTitre">Tous les thèmes</h2>
@@ -259,5 +281,6 @@
 </dialog>
 
 <script src="app.js" defer></script>
+<script src="cloud.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,9 @@
+{
+  "name": "mes-lectures",
+  "private": true,
+  "type": "module",
+  "description": "Seule dépendance : le stockage Vercel Blob, utilisé par api/sauvegarde.js (la sauvegarde en ligne).",
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  }
+}

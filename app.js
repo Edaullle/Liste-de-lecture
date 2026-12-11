@@ -2,8 +2,13 @@
 
 // ---------- Version de l'appli ----------
 // Affichée dans l'onglet Plus (« Quoi de neuf ? »). Le détail de chaque version est dans JOURNAL.md.
-const VERSION_APPLI = "2.1";
+const VERSION_APPLI = "2.2";
 const NOUVEAUTES = [
+  { v: "2.2", date: "11 décembre 2026", points: [
+    "Sauvegarde en ligne automatique (Plus > Sauvegarde en ligne) : ta liste part sur ton espace Vercel peu après chaque modification.",
+    "Les 30 dernières sauvegardes sont gardées, et tu choisis toi-même laquelle restaurer.",
+    "L'export manuel (Sauvegarder / Restaurer) ne change pas.",
+  ] },
   { v: "2.1", date: "11 décembre 2026", points: [
     "Nouvelle icône : un marque-page rouge sur une page lignée, aux couleurs du papier crayon.",
     "L'appli s'appelle désormais « Marque-page » quand on l'ajoute à l'écran d'accueil.",
@@ -98,6 +103,7 @@ function noterLecture(n) {
   historique[jour] = Math.max(0, (historique[jour] || 0) + n);
   if (!historique[jour]) delete historique[jour];
   try { localStorage.setItem(CLE_HISTO, JSON.stringify(historique)); } catch (e) {}
+  if (typeof planifierEnvoi === "function") planifierEnvoi(); // sauvegarde en ligne (cloud.js)
 }
 // Total des chapitres lus depuis une date (incluse)
 function luDepuis(debut) {
@@ -140,7 +146,11 @@ function nombre(v) {
 }
 
 function sauver() {
-  try { localStorage.setItem(CLE, JSON.stringify(mangas)); return true; }
+  try {
+    localStorage.setItem(CLE, JSON.stringify(mangas));
+    if (typeof planifierEnvoi === "function") planifierEnvoi(); // sauvegarde en ligne (cloud.js)
+    return true;
+  }
   catch (e) {
     // Le stockage est plein : on libère d'abord la copie « avant restauration » si elle existe, puis on réessaie
     if (localStorage.getItem(CLE_AVANT)) {
