@@ -10,6 +10,16 @@ Le numéro de version est aussi visible dans l'appli : onglet **Plus** > **Quoi 
 
 ---
 
+## Version 2.2 · 11 décembre 2026 · « Sauvegarde en ligne »
+
+- Nouveau dans l'onglet Plus : **Sauvegarde en ligne**. Une fois le code réglé (voir LISEZMOI.md, partie 4), ta liste part sur ton espace Vercel peu après chaque modification.
+- Les 30 dernières sauvegardes (une par jour) sont gardées. La restauration se fait toujours à la main, en choisissant la date.
+- Si le téléphone a perdu sa liste, l'appli refuse d'écraser la sauvegarde en ligne sans te demander.
+- L'export manuel (Sauvegarder / Restaurer) ne change pas.
+
+Côté technique : service worker `manhwa-v21`. Fichiers ajoutés : cloud.js, api/sauvegarde.js, package.json. Fichiers changés : app.js, index.html, styles.css, sw.js, LISEZMOI.md.
+Revenir en arrière : supprimer les fichiers ajoutés et remettre les autres de la version 2.1. La sauvegarde en ligne reste stockée chez Vercel.
+
 ## Version 2.1 · 11 décembre 2026 · « Icône Marque-page »
 
 - Nouvelle icône : un ruban marque-page rouge sur une page lignée crème (couleurs du thème Encre et papier).

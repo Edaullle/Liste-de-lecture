@@ -267,7 +267,7 @@ body.a-heros[data-vue="cesoir"] .toast { bottom: calc(206px + env(safe-area-inse
 .biblio-tete h2, .grand-titre { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: -0.6px; }
 .compteur { color: var(--discret); font-size: 14px; }
 textarea { width: 100%; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--ligne); background: var(--carte); font-size: 16px; resize: vertical; }
-input[type=search], input[type=text], input[type=url], select {
+input[type=search], input[type=text], input[type=url], input[type=password], select {
   width: 100%; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--ligne);
   background: var(--carte); font-size: 16px; /* 16px évite le zoom auto sur iPhone */ }
 .filtres { display: flex; gap: 8px; overflow-x: auto; margin: 0 -18px; padding: 12px 18px 16px; scrollbar-width: none; }
