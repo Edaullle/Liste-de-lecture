@@ -28,9 +28,9 @@ async function empreinte(texte) {
 }
 
 async function codeValide(request) {
-  const attendu = process.env.CODE_SAUVEGARDE || "";
+  const attendu = (process.env.CODE_SAUVEGARDE || "").trim(); // trim : un espace collé par erreur ne bloque pas
   if (attendu.length < 20) return false; // code absent ou trop court dans Vercel : on refuse tout
-  const recu = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const recu = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
   return (await empreinte(recu)) === (await empreinte(attendu));
 }
 

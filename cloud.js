@@ -184,6 +184,8 @@ $("btnCloudCode").addEventListener("click", async () => {
   const code = $("cloudCode").value.trim();
   $("cloudCode").type = "password";
   if (code && code.length < 20) { alert("Le code doit faire au moins 20 caractères."); return; }
+  // Le code voyage dans un en-tête web : seuls les lettres sans accent, chiffres et signes simples passent
+  if (code && !/^[\x21-\x7E]+$/.test(code)) { alert("Le code ne doit contenir que des lettres sans accent, des chiffres et des signes simples (pas d'espace ni d'émoji)."); return; }
   cloud.code = code;
   cloud.empreinte = ""; cloud.erreur = ""; cloud.bloque = false;
   ecrireCloud();

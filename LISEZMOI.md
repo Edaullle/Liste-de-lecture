@@ -37,11 +37,11 @@ La partie serveur est dans `api/sauvegarde.js` (Vercel la reconnaît tout seul g
 
 Réglages à faire une seule fois, **avant** de fusionner la mise à jour :
 
-1. Dans l'appli : onglet Plus > « Sauvegarde en ligne » > « Créer un code ». Le code est copié : colle-le dans une note, tu en as besoin juste après. Ne le partage avec personne, il donne accès à ta liste.
+1. Invente un code secret : au moins 20 caractères, uniquement des lettres **sans accent**, des chiffres et des signes simples (`-`, `_`…), sans espace. Exemple de forme : `Marque-page-7Kq2xW9rTz-2026`. Garde-le dans une note. Ne le partage avec personne : il donne accès à ta liste. (Une fois la version 2.2 installée, le bouton « Créer un code » de l'appli peut aussi en fabriquer un.)
 2. Sur vercel.com, ouvre le projet `suivielecture` > **Storage** > **Create** > **Blob**. Choisis l'accès **Private**, nom `lectures-sauvegardes`, puis **Create**. Le stockage est relié au projet automatiquement.
 3. Toujours dans le projet : **Settings** > **Environment Variables**. Nom `CODE_SAUVEGARDE`, valeur = ton code, coche **Sensitive**, environnement **Production** (et Preview si tu veux), puis **Save**.
 4. Fusionne la mise à jour sur GitHub : Vercel redéploie le site tout seul (une à deux minutes). Si tu as fait les étapes 2 et 3 après coup : **Deployments** > « … » du dernier > **Redeploy**.
-5. Dans l'appli : colle le code et appuie sur « Enregistrer ». « Dernier envoi : … » doit apparaître.
+5. Ouvre l'appli (ferme-la et rouvre-la pour charger la 2.2) : onglet Plus > « Sauvegarde en ligne », colle ton code et appuie sur « Enregistrer ». « Dernier envoi : … » doit apparaître.
 
 Bon à savoir :
 
