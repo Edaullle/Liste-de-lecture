@@ -1,13 +1,13 @@
 {
-  "name": "Mes lectures",
-  "short_name": "Lectures",
+  "name": "Marque-page",
+  "short_name": "Marque-page",
   "description": "Suivi de mes lectures de manhwa et mangas",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0d1420",
-  "theme_color": "#16213a",
+  "background_color": "#f3ecdf",
+  "theme_color": "#ede3d0",
   "lang": "fr",
   "icons": [
     {

@@ -2,8 +2,12 @@
 
 // ---------- Version de l'appli ----------
 // Affichée dans l'onglet Plus (« Quoi de neuf ? »). Le détail de chaque version est dans JOURNAL.md.
-const VERSION_APPLI = "2.0";
+const VERSION_APPLI = "2.1";
 const NOUVEAUTES = [
+  { v: "2.1", date: "11 décembre 2026", points: [
+    "Nouvelle icône : un marque-page rouge sur une page lignée, aux couleurs du papier crayon.",
+    "L'appli s'appelle désormais « Marque-page » quand on l'ajoute à l'écran d'accueil.",
+  ] },
   { v: "2.0", date: "11 décembre 2026", points: [
     "Le style papier crayon devient le thème principal, avec 5 papiers : Encre et papier, Carnet à carreaux, Graphite, Kraft et tampon, Papier de nuit.",
     "Thème Automatique : Encre et papier le jour, Papier de nuit de 20 h à 7 h.",

@@ -10,6 +10,16 @@ Le numéro de version est aussi visible dans l'appli : onglet **Plus** > **Quoi 
 
 ---
 
+## Version 2.1 · 11 décembre 2026 · « Icône Marque-page »
+
+- Nouvelle icône : un ruban marque-page rouge sur une page lignée crème (couleurs du thème Encre et papier).
+  L'image remplit tout le carré : c'est l'iPhone qui arrondit les coins (l'ancienne icône avait des coins noirs dessinés dedans, d'où un cadre sombre).
+- Le nom sous l'icône devient « Marque-page » quand on ajoute l'appli à l'écran d'accueil.
+- La couleur de l'écran de démarrage passe du bleu nuit au crème du papier.
+
+Côté technique : service worker `manhwa-v20`. Fichiers changés : icon-180.png, icon-192.png, icon-512.png, manifest.webmanifest, index.html.
+Une icône déjà installée ne change pas toute seule sur l'iPhone : il faut la supprimer et la rajouter depuis Safari (faire une sauvegarde avant).
+
 ## Version 2.0 · 11 décembre 2026 · « Papier crayon »
 
 Le style papier crayon devient le thème principal, et l'interface est retravaillée d'après les maquettes validées.
@@ -54,6 +64,7 @@ Le style papier crayon devient le thème principal, et l'interface est retravail
 
 Côté technique : service worker `manhwa-v19`. Nouveau champ `hist` dans chaque titre (inclus dans les sauvegardes).
 Une sauvegarde faite en 2.0 se restaure aussi dans une version plus ancienne (l'historique est alors simplement ignoré).
+- Télécharger cette version : https://github.com/Edaullle/Liste-de-lecture/archive/7231b48.zip
 
 ## Version 1.1 · 10 décembre 2026 · « Marque-page »
 
