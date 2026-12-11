@@ -4,163 +4,260 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mes lectures</title>
+<title>Marque-page</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#101620">
+<meta name="theme-color" content="#ede3d0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Lectures">
+<meta name="apple-mobile-web-app-title" content="Marque-page">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="styles.css">
 <script src="theme.js"></script>
 </head>
-<body>
-
-<div class="ciel" aria-hidden="true"><i class="lucioles"></i></div>
+<body data-vue="cesoir">
 
 <header class="haut">
-  <h1>Mes lectures</h1>
-  <button class="rond" id="btnThemes" aria-label="Changer de thème">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-3.9-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>
-  </button>
+  <div>
+    <h1>Mes lectures</h1>
+    <p class="date-jour" id="dateJour"></p>
+  </div>
+  <div class="haut-boutons">
+    <button class="rond" id="btnChercher" aria-label="Rechercher un titre">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    </button>
+    <button class="rond" id="btnThemes" aria-label="Changer de thème">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-3.9-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>
+    </button>
+  </div>
 </header>
 
-<!-- Ce soir : le titre que tu es en train de lire, en grand -->
-<section class="ce-soir" id="ceSoir" aria-labelledby="hTitre" hidden>
-  <p class="surtitre">Ce soir</p>
-  <div class="h-couv"><div class="visuel" id="hVisuel"></div></div>
-  <h2 id="hTitre"></h2>
-  <p class="h-info" id="hInfo"></p>
-  <div class="compteur-chap">
-    <button id="hMoins" class="moins" aria-label="Retirer un chapitre">−</button>
-    <div class="h-num"><span>Chapitre lu</span><b id="hNum"></b></div>
-    <button id="hPlus" class="plus">+1 chapitre</button>
-  </div>
-  <div class="h-liens">
-    <a id="hLien" target="_blank" rel="noopener noreferrer" hidden></a>
-    <button id="hModifier" class="lien-btn">Modifier la fiche</button>
+<!-- ===== Onglet « Ce soir » (design Marque-page) ===== -->
+<section class="ce-soir vue-cesoir" id="ceSoir" aria-labelledby="hTitre" hidden>
+  <div class="m-couv"><div class="visuel" id="hCouv"></div></div>
+  <div class="m-texte">
+    <span class="etiquette">Ce soir</span>
+    <h2 id="hTitre"></h2>
+    <p class="h-info" id="hInfo"></p>
+    <button id="hModifier" class="lien-btn">Voir la fiche</button>
+    <div class="h-num"><span>Chapitre</span><b id="hNum"></b></div>
   </div>
 </section>
 
-<section class="ensuite" id="ensuite" aria-labelledby="ensuiteTitre" hidden>
-  <h2 id="ensuiteTitre">Ensuite</h2>
-  <div id="ensuiteListe"></div>
+<section class="ce-soir-vide vue-cesoir" id="ceSoirVide" hidden>
+  <h2>Rien en cours pour l'instant</h2>
+  <p>Mets un titre en « en cours » dans ta bibliothèque, ou ajoute-en un avec le bouton <b>+</b> en bas.</p>
 </section>
 
-<section class="bilan" id="bilan" aria-label="Bilan de lecture"></section>
+<section class="ensuite vue-cesoir" id="ensuite" aria-labelledby="ensuiteTitre" hidden>
+  <div class="tete">
+    <h2 id="ensuiteTitre">Ensuite</h2>
+    <span id="semaine"></span>
+  </div>
+  <div class="rail" id="ensuiteListe"></div>
+</section>
 
-<section class="biblio" aria-labelledby="biblioTitre">
+<!-- ===== Onglets « Bibliothèque » et « À surveiller » (même liste, deux espaces) ===== -->
+<section class="biblio vue-biblio vue-surveiller" aria-labelledby="biblioTitre">
   <div class="biblio-tete">
     <h2 id="biblioTitre">Bibliothèque</h2>
     <div class="compteur" id="compteur"></div>
   </div>
-  <div class="onglets" id="onglets" role="tablist"></div>
-  <p class="bandeau-vf" id="bandeauVF" hidden>Les titres repérés mais pas encore traduits. Appuie sur « ↻ » quand tu as vérifié, et sur « Dispo en VF » le jour où il sort en français : il passe dans « Je lis ».</p>
-  <label for="recherche" class="cache">Rechercher un titre</label>
-  <input type="search" id="recherche" placeholder="Rechercher un titre" autocomplete="off">
+  <p class="bandeau-vf" id="bandeauVF" hidden>Les séries à aller voir de temps en temps, dans n'importe quelle langue. Les plus oubliées sont en haut. Appuie sur « Vérifié » quand tu as regardé où elle en est. Touche un titre pour ouvrir sa fiche (et « Je le commence »).</p>
+  <div class="barre-recherche">
+    <label for="recherche" class="cache">Rechercher un titre</label>
+    <input type="search" id="recherche" placeholder="Rechercher un titre" autocomplete="off">
+    <!-- Liste rangée par statut, ou grille de couvertures (là où on peut changer l'ordre) -->
+    <div class="segment vue-biblio" id="modeBiblio" role="group" aria-label="Affichage">
+      <button type="button" data-mode="liste">Liste</button>
+      <button type="button" data-mode="couv">Couv.</button>
+    </div>
+  </div>
   <div class="filtres" id="filtres"></div>
   <main class="liste" id="liste"></main>
+  <p class="note vue-biblio" id="noteOrdre">Pour changer l'ordre, maintiens une couverture appuyée, puis fais-la glisser à sa nouvelle place.</p>
 </section>
 
-<div class="pied">
-  <button id="btnExport">Sauvegarder (export)</button>
-  <button id="btnImport">Restaurer (import)</button>
-  <button id="btnCloud">Sauvegarde en ligne</button>
+<!-- ===== Onglet « Plus » ===== -->
+<section class="plus-vue vue-plus" aria-labelledby="plusTitre">
+  <h2 id="plusTitre" class="grand-titre">Plus</h2>
+
+  <!-- La sauvegarde en premier : c'est ce qui protège ta liste -->
+  <div class="carte-bloc">
+    <div class="bloc-tete"><h3>Sauvegarde</h3><span id="infoExport"></span></div>
+    <div class="deux-boutons">
+      <button id="btnExport" class="primaire">Sauvegarder</button>
+      <button id="btnImport">Restaurer</button>
+    </div>
+    <button id="btnAnnulerImport" class="lien-btn" hidden>Annuler la dernière restauration</button>
+  </div>
+  <p class="rappel" id="rappelExport" hidden>Pas de sauvegarde depuis plus d'un mois. Si ce téléphone se perd ou se réinitialise, ta liste part avec. Appuie sur « Sauvegarder ».</p>
   <input type="file" id="fichierImport" accept="application/json,.json" hidden>
+
+  <div class="bloc-theme">
+    <h3>Thème</h3>
+    <div id="themesPapier" class="themes-papier"></div>
+  </div>
+
+  <div class="carte-bloc">
+    <h3>Ton bilan</h3>
+    <div class="bilan" id="bilan" aria-label="Bilan de lecture"></div>
+  </div>
+
+  <div class="menu">
+    <button id="btnVersSurveiller"><span>À surveiller</span><small id="nbSurveiller"></small></button>
+    <button id="btnThemes2"><span>Autres thèmes</span><small id="nomTheme"></small></button>
+    <button id="btnNouveautes"><span>Quoi de neuf ?</span><small id="numVersion"></small></button>
+  </div>
+  <p class="note">Tes données sont enregistrées sur ce téléphone uniquement. Pense à faire une sauvegarde de temps en temps.</p>
+</section>
+
+<!-- ===== Boutons du soir, sous le pouce (au-dessus des onglets) ===== -->
+<div class="barre-action" id="barreAction">
+  <a id="hLien" class="btn-lire" target="_blank" rel="noopener noreferrer" hidden></a>
+  <div class="compteur-chap">
+    <button id="hMoins" class="moins" aria-label="Retirer un chapitre">−</button>
+    <button id="hPlus" class="plus">+1 chapitre lu</button>
+  </div>
 </div>
-<p class="note">Pour changer l'ordre, maintiens une couverture appuyée, puis fais-la glisser à sa nouvelle place.</p>
-<p class="note">Tes données sont enregistrées sur ce téléphone. Avec la sauvegarde en ligne activée, une copie part aussi sur ton serveur Cloudflare. Garde quand même un export de temps en temps.</p>
 
-<button class="fab" id="btnAjouter" aria-label="Ajouter un titre">
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-</button>
+<!-- ===== Barre d'onglets en bas ===== -->
+<nav class="barre-onglets" id="barreOnglets" aria-label="Navigation">
+  <button data-vue="cesoir">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Ce soir
+  </button>
+  <button data-vue="biblio">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>Biblio
+  </button>
+  <button class="ajouter" id="btnAjouter" aria-label="Ajouter un titre">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button data-vue="surveiller">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>À surveiller
+  </button>
+  <button data-vue="plus" id="ongletPlus">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Plus
+  </button>
+</nav>
 
-<div class="toast" id="toast" role="status" hidden></div>
+<div class="toast" id="toast" hidden><span id="toastTexte" role="status"></span><button type="button" id="btnDefaire" hidden>Annuler</button></div>
 
 <dialog id="dlgThemes" aria-labelledby="themesTitre">
-  <h2 id="themesTitre">Thème</h2>
+  <h2 id="themesTitre">Tous les thèmes</h2>
   <div class="themes" id="listeThemes"></div>
   <div class="actions"><button type="button" id="btnFermerThemes" class="primaire">C'est bon</button></div>
 </dialog>
 
-<dialog id="dlgCloud" aria-labelledby="cloudTitre">
-  <h2 id="cloudTitre">Sauvegarde en ligne</h2>
-  <p class="note" id="cloudStatut"></p>
-  <button type="button" id="btnCloudForcer" class="lien-btn" hidden>Remplacer la sauvegarde en ligne par ce téléphone</button>
-
-  <label for="cloudCode">Code secret (le même que dans Cloudflare)</label>
-  <input type="password" id="cloudCode" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false">
-  <div class="actions">
-    <button type="button" id="btnCloudCreer">Créer un code</button>
-    <button type="button" id="btnCloudCode" class="primaire">Enregistrer</button>
+<!-- ===== Fiche d'un titre (on la voit avant de la modifier) ===== -->
+<dialog id="dlgFiche" class="feuille" aria-labelledby="fTitreFiche">
+  <div class="fiche-haut">
+    <button type="button" class="lien-btn" id="btnFermerFiche">‹ Fermer</button>
+  </div>
+  <div class="fiche-id">
+    <div class="fiche-couv"><div class="visuel" id="ficheCouv"></div></div>
+    <div class="fiche-texte">
+      <h2 id="fTitreFiche"></h2>
+      <p class="h-info" id="ficheSite"></p>
+      <div class="pastilles" id="fichePastilles"></div>
+      <p class="fiche-comm" id="ficheComm" hidden></p>
+    </div>
   </div>
 
-  <div id="cloudRestaurer" hidden>
-    <label for="cloudVersions">Revenir à une sauvegarde</label>
-    <select id="cloudVersions"></select>
-    <div class="actions"><button type="button" id="btnCloudRestaurer">Restaurer cette version</button></div>
+  <!-- Titre en lecture : où j'en suis -->
+  <div class="carte-bloc fiche-chap" id="ficheChap">
+    <div class="bloc-tete"><span class="petit-titre">Dernier chapitre lu</span><span id="ficheQuand"></span></div>
+    <div class="fiche-compteur">
+      <b id="ficheNum"></b>
+      <button type="button" class="moins" id="ficheMoins" aria-label="Retirer un chapitre">−</button>
+      <button type="button" class="plus" id="fichePlus">+1 lu</button>
+    </div>
+    <a id="ficheLien" class="btn-lire" target="_blank" rel="noopener noreferrer" hidden></a>
   </div>
 
-  <div class="actions"><button type="button" id="btnFermerCloud">Fermer</button></div>
+  <!-- Titre à surveiller : vérifié quand, et « Je le commence » -->
+  <div class="carte-bloc" id="ficheSurveiller">
+    <div class="bloc-tete"><span class="petit-titre">À surveiller</span><span id="ficheVerifie"></span></div>
+    <div class="deux-boutons">
+      <button type="button" id="ficheVerif">↻ Vérifié aujourd'hui</button>
+      <button type="button" class="primaire" id="ficheCommencer">Je le commence</button>
+    </div>
+    <a id="ficheLienVF" class="btn-lire" target="_blank" rel="noopener noreferrer" hidden></a>
+  </div>
+
+  <div id="ficheHisto" class="fiche-histo">
+    <h3>Historique</h3>
+    <ol id="ficheHistoListe"></ol>
+  </div>
+
+  <div class="deux-boutons fiche-actions">
+    <button type="button" id="ficheModifier">Modifier la fiche</button>
+    <button type="button" id="fichePause"></button>
+  </div>
 </dialog>
 
-<dialog id="dlg">
+<!-- ===== Ajouter / modifier un titre ===== -->
+<dialog id="dlg" class="feuille">
   <form id="form" method="dialog">
-    <h2 id="dlgTitre">Ajouter un titre</h2>
+    <div class="form-tete">
+      <h2 id="dlgTitre">Ajouter un titre</h2>
+      <button type="button" class="lien-btn" id="btnAnnuler">Annuler</button>
+    </div>
+
+    <div class="segment segment-large" role="radiogroup" aria-label="Où le ranger">
+      <label><input type="radio" name="espace" id="fLecture" value="lecture" checked><span>Je le lis</span></label>
+      <label><input type="radio" name="espace" id="fVF" value="vf"><span>À surveiller</span></label>
+    </div>
 
     <label for="fTitre">Titre *</label>
     <input type="text" id="fTitre" required maxlength="150" autocomplete="off">
 
-    <label class="case"><input type="checkbox" id="fVF"> Pas encore en VF (rangé dans « Attente VF »)</label>
+    <div class="lecture-seul">
+      <label for="fChapitre">Dernier chapitre lu</label>
+      <input type="text" id="fChapitre" class="court" maxlength="20" inputmode="decimal" placeholder="ex : 45" autocomplete="off">
+    </div>
+    <div class="surveiller-seul">
+      <label for="fLangue">Langue disponible</label>
+      <select id="fLangue"></select>
+    </div>
 
-    <div class="ligne2 lecture-seul">
-      <div>
-        <label for="fChapitre">Dernier chapitre lu</label>
-        <input type="text" id="fChapitre" maxlength="20" inputmode="decimal" placeholder="ex : 45" autocomplete="off">
-      </div>
-      <div>
+    <label for="fSiteNom">Site de lecture</label>
+    <div class="puces-sites" id="pucesSites"></div>
+    <input type="text" id="fSiteNom" maxlength="60" placeholder="ex : Mangadex" autocomplete="off">
+    <label for="fSiteUrl">Lien vers la série (pour le bouton « Lire »)</label>
+    <input type="url" id="fSiteUrl" maxlength="2000" placeholder="https://…" autocomplete="off">
+
+    <details id="plusDetails" class="plus-details">
+      <summary>Plus de détails <small>statut, note, couverture…</small></summary>
+      <div class="lecture-seul">
         <label for="fStatut">Statut</label>
         <select id="fStatut"></select>
       </div>
-    </div>
-
-    <div class="ligne2">
-      <div>
-        <label for="fSiteNom">Site de lecture</label>
-        <input type="text" id="fSiteNom" maxlength="60" placeholder="ex : Mangadex" autocomplete="off">
-      </div>
-      <div>
-        <label for="fSiteUrl">Lien vers le site</label>
-        <input type="url" id="fSiteUrl" maxlength="2000" placeholder="https://…" autocomplete="off">
-      </div>
-    </div>
-
-    <div class="ligne2">
-      <div>
-        <label for="fNote">Ma note</label>
-        <select id="fNote"></select>
-      </div>
-    </div>
-    <label for="fCommentaire">Commentaire</label>
-    <textarea id="fCommentaire" maxlength="300" rows="2" placeholder="ex : reprendre après la saison 2"></textarea>
-
-    <label for="fCouvUrl">Couverture : lien d'image</label>
-    <input type="url" id="fCouvUrl" maxlength="2000" placeholder="https://…/cover.jpg" autocomplete="off">
-    <label for="fCouvFichier">…ou une photo depuis ton téléphone</label>
-    <input type="file" id="fCouvFichier" accept="image/*">
-    <img id="apercu" class="apercu" alt="Aperçu de la couverture">
+      <label for="fNote">Ma note</label>
+      <select id="fNote"></select>
+      <label for="fCommentaire">Commentaire</label>
+      <textarea id="fCommentaire" maxlength="300" rows="2" placeholder="ex : reprendre après la saison 2"></textarea>
+      <label for="fCouvUrl">Couverture : lien d'image</label>
+      <input type="url" id="fCouvUrl" maxlength="2000" placeholder="https://…/cover.jpg" autocomplete="off">
+      <label for="fCouvFichier">…ou une photo depuis ton téléphone</label>
+      <input type="file" id="fCouvFichier" accept="image/*">
+      <img id="apercu" class="apercu" alt="Aperçu de la couverture">
+    </details>
 
     <div class="actions">
       <button type="button" class="danger" id="btnSupprimer" aria-label="Supprimer ce titre" hidden>Suppr.</button>
-      <button type="button" id="btnAnnuler">Annuler</button>
-      <button type="submit" class="primaire">Enregistrer</button>
+      <button type="submit" class="primaire" id="btnEnregistrer">Ajouter</button>
     </div>
   </form>
 </dialog>
 
+<!-- ===== Quoi de neuf ? ===== -->
+<dialog id="dlgNouveautes" aria-labelledby="nouvTitre">
+  <h2 id="nouvTitre">Quoi de neuf ?</h2>
+  <div class="nouveautes" id="listeNouveautes"></div>
+  <div class="actions"><button type="button" id="btnFermerNouv" class="primaire">C'est noté</button></div>
+</dialog>
+
 <script src="app.js" defer></script>
-<script src="cloud.js" defer></script>
 </body>
 </html>
